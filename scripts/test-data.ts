@@ -1,9 +1,17 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { removePhotoFiles } from "../lib/storage-purge";
 
-/** Deletes players whose name starts with `prefix`, with their photo files/rows, score events and box codes. */
-export async function deleteTestPlayers(db: SupabaseClient, prefix: string): Promise<number> {
-  const { data: players } = await db.from("players").select("id").like("name", `${prefix}%`).limit(5000);
+/**
+ * Deletes players whose name starts with `prefix` (and, with `alsoSeedPin`, every player whose
+ * pin_hash is the "seed" marker — seed players with realistic names), with their photo files/rows,
+ * score events and box codes.
+ */
+export async function deleteTestPlayers(db: SupabaseClient, prefix: string, alsoSeedPin = false): Promise<number> {
+  const q = db.from("players").select("id");
+  const { data: players } = await (alsoSeedPin
+    ? q.or(`name.like.${prefix}%,pin_hash.eq.seed`)
+    : q.like("name", `${prefix}%`)
+  ).limit(5000);
   const ids = (players ?? []).map((p) => p.id);
   for (let i = 0; i < ids.length; i += 100) {
     const chunk = ids.slice(i, i + 100);
