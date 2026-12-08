@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { setAdminLang, useAdminCopy, useAdminLang } from "@/lib/admin-lang";
 import { ADMIN_LANGS } from "@/lib/copy";
 import { TEAMS, teamById } from "@/lib/teams";
@@ -24,11 +24,18 @@ export function AdminApp() {
   }, []);
   const { connected } = useLiveRefresh(loadState);
 
+  // Show the change at once so fast clicks (e.g. "next step" twice) build on it instead of the
+  // last server reply; only the newest request's reply is applied.
+  const lastPatch = useRef(0);
   async function patchState(patch: Partial<GameState>) {
+    const id = ++lastPatch.current;
+    setState((s) => (s ? { ...s, ...patch } : s));
     try {
-      setState(await api<GameState>("/api/admin/state", "PATCH", patch));
+      const next = await api<GameState>("/api/admin/state", "PATCH", patch);
+      if (id === lastPatch.current) setState(next);
     } catch (e) {
       setError(String(e));
+      loadState();
     }
   }
 
