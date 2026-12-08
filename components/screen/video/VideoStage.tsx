@@ -51,7 +51,7 @@ export function VideoStage({ state, src }: { state: GameState; src: string | und
       } else {
         v.pause();
         // the server's pause position is a little later than the instant pause above — don't jump for that
-        if (video_state === "stopped" ? v.currentTime > 0.05 : Math.abs(v.currentTime - want) > 1.5) v.currentTime = want;
+        if (video_state === "stopped" ? v.currentTime > 0.05 : Math.abs(v.currentTime - want) > 3) v.currentTime = want;
       }
     };
     if (v.readyState >= 1) apply();
