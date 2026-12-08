@@ -6,8 +6,13 @@ import type { ScoreEvent, TeamScore } from "@/lib/types";
 import { useLiveRefresh } from "@/lib/useLiveRefresh";
 import { api, btn, card } from "./api";
 
-const GAMES = ["ゲーム1", "ゲーム2"];
-const RANK_POINTS = [300, 200, 100, 0];
+// ปุ่มลัดคะแนนเกม — แก้ตัวเลขที่นี่ได้เลย
+// 椅子取り: ให้คะแนนตามอันดับของ "คน" ที่ชนะ (ทีมของคนนั้นได้คะแนน) ตามเอกสารกติกา
+// ジェスチャー: ยังไม่ได้ตัดสินใจวิธีแปลงคะแนน (1 ข้อ = 1 คะแนน) เป็นคะแนนทีม → ใช้อันดับทีม 300/200/100/0 ไปก่อน
+const GAMES = [
+  { label: "椅子取り", ranks: [100, 50, 25] },
+  { label: "ジェスチャー", ranks: [300, 200, 100, 0] },
+];
 
 export function ScorePanel({ onError }: { onError: (e: string) => void }) {
   const t = useAdminCopy();
@@ -95,18 +100,18 @@ export function ScorePanel({ onError }: { onError: (e: string) => void }) {
 
       <div className="mb-4 grid gap-3 md:grid-cols-2">
         {GAMES.map((game) => (
-          <div key={game} className="rounded-lg border border-zinc-800 p-2">
-            <p className="mb-2 text-sm font-bold text-zinc-400">{game}</p>
-            <div className="grid grid-cols-4 gap-1">
+          <div key={game.label} className="rounded-lg border border-zinc-800 p-2">
+            <p className="mb-2 text-sm font-bold text-zinc-400">{game.label}</p>
+            <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${game.ranks.length}, minmax(0, 1fr))` }}>
               {TEAMS.map((tm) =>
-                RANK_POINTS.map((p, rank) => (
+                game.ranks.map((p, rank) => (
                   <button
                     key={`${tm.id}-${p}`}
                     type="button"
                     onClick={() => {
                       setTeamId(tm.id);
                       setPoints(String(p));
-                      setLabel(`${game} ${rank + 1}位`);
+                      setLabel(`${game.label} ${rank + 1}位`);
                     }}
                     className={`${btn} px-1 py-1 text-sm`}
                     style={{ background: `${tm.color}55` }}

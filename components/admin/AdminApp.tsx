@@ -4,10 +4,12 @@ import { setAdminLang, useAdminCopy, useAdminLang } from "@/lib/admin-lang";
 import { ADMIN_LANGS } from "@/lib/copy";
 import { TEAMS, teamById } from "@/lib/teams";
 import { ROOMS, SCREEN_VIEWS, type AdminPlayer, type GameState, type Room } from "@/lib/types";
+import { copy } from "@/lib/copy";
 import { useLiveRefresh } from "@/lib/useLiveRefresh";
 import { api, btn, card } from "./api";
 import { BoxAdmin } from "./BoxAdmin";
 import { PhotoReview } from "./PhotoReview";
+import { MusicBar, MusicPanel } from "./MusicPanel";
 import { ResetPanel } from "./ResetPanel";
 import { ScorePanel } from "./ScorePanel";
 
@@ -36,7 +38,7 @@ export function AdminApp() {
   }
 
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-4 p-4">
+    <main className="mx-auto flex max-w-5xl flex-col gap-4 p-4 pb-28">
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-black">HIGASHIKAWA GAME · Admin</h1>
         <div className="flex items-center gap-3 text-sm">
@@ -63,17 +65,24 @@ export function AdminApp() {
         <>
           <section className={card}>
             <h2 className="mb-3 font-bold">{t.screenView}</h2>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-3 gap-2 md:grid-cols-6">
               {SCREEN_VIEWS.map((v) => (
                 <button
                   key={v}
-                  onClick={() => patchState({ screen_view: v })}
+                  onClick={() => patchState(v.startsWith("rules") ? { screen_view: v, rules_step: 0 } : { screen_view: v })}
                   className={`${btn} py-4 ${state.screen_view === v ? "bg-white text-black" : "bg-zinc-800"}`}
                 >
                   {t.views[v]}
                 </button>
               ))}
             </div>
+            {(state.screen_view === "rules1" || state.screen_view === "rules2") && (
+              <RulesControl
+                game={state.screen_view}
+                step={state.rules_step ?? 0}
+                onStep={(n) => patchState({ rules_step: n })}
+              />
+            )}
           </section>
 
           <section className={`${card} grid gap-4 sm:grid-cols-3`}>
@@ -84,12 +93,60 @@ export function AdminApp() {
         </>
       )}
 
+      <MusicPanel onError={setError} />
       <ScorePanel onError={setError} />
       <PhotoReview onError={setError} />
       <BoxAdmin onError={setError} />
       <PlayersPanel onError={setError} />
       <ResetPanel onError={setError} />
+      <MusicBar />
     </main>
+  );
+}
+
+const plain = (text: string) => text.replace(/\{([^|}]+)\|[^}]+\}/g, "$1");
+
+/** ◀ ▶ for the rules explainer on the stage screen; click a step to jump to it. */
+function RulesControl({
+  game,
+  step,
+  onStep,
+}: {
+  game: "rules1" | "rules2";
+  step: number;
+  onStep: (n: number) => void;
+}) {
+  const t = useAdminCopy();
+  const steps = (game === "rules1" ? copy.rules.game1 : copy.rules.game2).steps;
+  const i = Math.min(step, steps.length - 1);
+  return (
+    <div className="mt-3 rounded-lg border border-orange-500/60 p-3">
+      <div className="mb-2 flex items-center gap-2">
+        <button disabled={i <= 0} onClick={() => onStep(i - 1)} className={`${btn} bg-zinc-700 px-5 py-3`}>
+          {t.prev}
+        </button>
+        <span className="flex-1 text-center text-sm text-zinc-400">{t.rulesStep(i + 1, steps.length)}</span>
+        <button
+          disabled={i >= steps.length - 1}
+          onClick={() => onStep(i + 1)}
+          className={`${btn} bg-orange-600 px-5 py-3`}
+        >
+          {t.next}
+        </button>
+      </div>
+      <ol className="grid gap-1 text-sm md:grid-cols-2">
+        {steps.map((s, k) => (
+          <li key={k}>
+            <button
+              onClick={() => onStep(k)}
+              className={`w-full rounded px-2 py-1 text-left ${k === i ? "bg-orange-600 font-bold" : "hover:bg-zinc-800"}`}
+            >
+              {k + 1}. {plain(s.main)}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 

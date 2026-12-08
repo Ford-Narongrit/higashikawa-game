@@ -9,6 +9,7 @@ import { enableSound } from "@/lib/sound";
 import type { GameState, ScreenPlayer, Team, TeamScore } from "@/lib/types";
 import { useLiveRefresh } from "@/lib/useLiveRefresh";
 import { Leaderboard } from "./Leaderboard";
+import { RulesView } from "./rules/RulesView";
 
 // three.js only runs in the browser; also keeps it out of the bundle until the tree is shown.
 const TreeView = dynamic(() => import("./tree/TreeView").then((m) => m.TreeView), { ssr: false });
@@ -52,6 +53,9 @@ export function ScreenApp() {
             {data.state.screen_view === "join" && <JoinView players={data.players} />}
             {data.state.screen_view === "teams" && (
               <TeamsView players={data.players} revealed={data.state.teams_revealed} />
+            )}
+            {(data.state.screen_view === "rules1" || data.state.screen_view === "rules2") && (
+              <RulesView game={data.state.screen_view} step={data.state.rules_step ?? 0} />
             )}
             {data.state.screen_view === "leaderboard" && <Leaderboard />}
             {data.state.screen_view === "tree" && <TreeView />}

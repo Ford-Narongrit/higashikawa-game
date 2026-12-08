@@ -1,8 +1,8 @@
 export type Room = "A" | "B" | "C" | "D" | "E" | "F";
 export const ROOMS: Room[] = ["A", "B", "C", "D", "E", "F"];
 
-export type ScreenView = "join" | "teams" | "leaderboard" | "tree";
-export const SCREEN_VIEWS: ScreenView[] = ["join", "teams", "leaderboard", "tree"];
+export type ScreenView = "join" | "teams" | "rules1" | "rules2" | "leaderboard" | "tree";
+export const SCREEN_VIEWS: ScreenView[] = ["join", "teams", "rules1", "rules2", "leaderboard", "tree"];
 
 export type Team = {
   id: number;
@@ -17,6 +17,8 @@ export type GameState = {
   box_open: boolean;
   photo_open: boolean;
   screen_view: ScreenView;
+  /** Which step of the rules explainer the stage screen shows (rules1 / rules2 views). */
+  rules_step: number;
   updated_at: string;
 };
 
@@ -58,4 +60,17 @@ export type ScoreEvent = {
   photo_id: string | null;
   voided: boolean;
   created_at: string;
+};
+
+export type MusicSlot = "opening" | "show1" | "game1" | "break" | "game2" | "show2" | "closing" | "other";
+/** In the order of the day. */
+export const MUSIC_SLOTS: MusicSlot[] = ["opening", "show1", "game1", "break", "game2", "show2", "closing", "other"];
+
+export type MusicTrack = {
+  id: string;
+  slot: MusicSlot;
+  title: string;
+  size_bytes: number | null;
+  position: number;
+  url: string | null;
 };

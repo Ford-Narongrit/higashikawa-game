@@ -15,8 +15,8 @@
 | คาบ | เวลา | สิ่งที่เกิดขึ้น | ระบบ |
 |---|---|---|---|
 | 1 | 8:50–9:35 | นั่งที่ไหนก็ได้ ผอ.เปิดงาน โชว์ แล้วทุกคนสแกน QR เข้าร่วม | จอเวทีโชว์ QR และจำนวนคนที่เข้าแล้ว → Ford กด **เปิดเผยทีม** |
-| 2 | 9:45–10:30 | เกม 1 (サンタさんがころんだ) | กรรมการนับคนเอง แล้ว Ford กดให้คะแนนในหน้าแอดมิน |
-| 3 | 10:50–11:35 | เกม 2 (なかまあつめ) | เหมือนคาบ 2 |
+| 2 | 9:45–10:30 | เกม 1 (椅子取りゲーム เก้าอี้ดนตรี 7 รอบ: รอบ 1–2 แยกทีม, รอบ 3–7 รวมทุกทีม · คนชนะ 1位 100 / 2位 50 / 3位 25 ให้ทีมของคนนั้น) | จอเวทีอธิบายกติกา → Ford เล่น/หยุดเพลงจาก `/admin` → กรรมการนับ แล้ว Ford กดให้คะแนน |
+| 3 | 10:50–11:35 | เกม 2 (ジェスチャー天才 ทายท่าทางส่งต่อแถว 10 คน คนละ 15 วิ, ข้อละ 1 คะแนน, 2 รอบ × 10 นาที) | เหมือนคาบ 2 |
 | 4 | 11:45–12:30 | เปิดกล่องของขวัญ (ใส่รหัส/สแกน QR) สรุปคะแนน ผอ.พูด ถ่ายรูปหน้าต้นไม้ 3D | Ford เปิดระบบกล่อง → กระดานคะแนน → ต้นไม้ 3D |
 
 ส่งรูปบรรยากาศได้ตลอดหลังเปิดเผยทีม ผู้เล่นอาจปิดเบราว์เซอร์ ล็อกจอ หรือหลุดเน็ตได้ทุกเมื่อ **ระบบต้องให้ผู้เล่นกลับเข้าชื่อเดิมได้เสมอ**
@@ -62,7 +62,8 @@ teams        id (1-4), key ('spade'|'heart'|'diamond'|'club'), symbol, name_ja, 
 players      id uuid, name, room ('A'..'F'), pin_hash, token_hash, team_id null,
              created_at, last_seen_at
 game_state   singleton: teams_revealed bool, box_open bool, photo_open bool,
-             screen_view ('join'|'teams'|'leaderboard'|'tree'), updated_at
+             screen_view ('join'|'teams'|'rules1'|'rules2'|'leaderboard'|'tree'),
+             rules_step smallint, updated_at
 score_events id, team_id, points int, kind ('admin'|'box'|'photo'), label,
              player_id null, photo_id null unique, box_code_id null unique,
              voided bool default false, created_at
@@ -73,6 +74,9 @@ photos       id, player_id, team_id, path, thumb_path, status ('pending'|'approv
              created_at, reviewed_at
 settings     prize_table (jsonb), photo_points (5), max_photos_per_player (2),
              photo_team_cap (null = ไม่จำกัด)
+music_tracks id, slot ('opening'|'show1'|'game1'|'break'|'game2'|'show2'|'closing'|'other'),
+             title, path (bucket private 'music'), size_bytes, position, created_at
+             — anon อ่าน/เขียนไม่ได้, reset ไม่ลบ
 ```
 
 - การใช้รหัสกล่องต้องเป็น atomic (ทำเป็น Postgres function):
@@ -144,7 +148,15 @@ settings     prize_table (jsonb), photo_points (5), max_photos_per_player (2),
 - มีดาวบนยอด ไฟวิบวับ และหิมะตก
 - ใช้เป็นฉากหลังถ่ายรูปรวม จึงต้องไม่มี UI รก
 
+**`rules1` / `rules2`**
+- อธิบายกติกาเกม 1 (椅子取りゲーム) / เกม 2 (ジェスチャー天才) เป็นภาพเคลื่อนไหว + ภาษาญี่ปุ่นง่ายที่สุด มีฟุริงานะ
+- Ford เลื่อนขั้นจาก `/admin` (`game_state.rules_step`) · ข้อความอยู่ที่ `lib/copy.ts` → `rules`
+
 ### `/admin` — Ford ใช้บน Mac เครื่องเดียวกับจอเวที (คนละหน้าต่าง)
+**เพลง**
+- อัปโหลดเพลงแยกตามช่วง: เปิดงาน / การแสดง 1 / เกม 1 / พัก / เกม 2 / การแสดง 2 / ปิดงาน / อื่นๆ (ตาราง `music_tracks`, bucket private `music`)
+- เล่นจากหน้าต่าง `/admin` เอง (หยุดทันทีสำหรับเก้าอี้ดนตรี) และเก็บไฟล์ใน Cache Storage ของเบราว์เซอร์ให้เล่นได้แม้เน็ตหลุด
+
 **ควบคุมงาน**
 - ปุ่มเปลี่ยน `screen_view`
 - **เปิดเผยทีม**: ต้องกดยืนยัน 2 ขั้น
@@ -152,7 +164,7 @@ settings     prize_table (jsonb), photo_points (5), max_photos_per_player (2),
 
 **คะแนน**
 - เลือกทีม + จำนวน + label แล้วกดเพิ่ม
-- มีปุ่มลัด 300 / 200 / 100 / 0 สำหรับ ゲーム1 และ ゲーム2
+- มีปุ่มลัด 椅子取り 1位 100 / 2位 50 / 3位 25 และ ジェスチャー 300 / 200 / 100 / 0 (ยังรอตัดสินใจวิธีแปลงคะแนน)
 - รายการ event ทั้งหมด กด **ยกเลิก (void)** ได้
 
 **ตรวจรูป**
