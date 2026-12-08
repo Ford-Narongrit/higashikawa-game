@@ -11,6 +11,9 @@ function targetSeconds(s: GameState): number {
 }
 
 export function VideoStage({ state, src }: { state: GameState; src: string | undefined }) {
+  // Re-sync only when the playback state itself changes — not on every re-render of /screen,
+  // which would undo an instant command from /admin before the server has caught up.
+  const { video_state, video_started_at, video_pos_ms } = state;
   const ref = useRef<HTMLVideoElement>(null);
   const [blocked, setBlocked] = useState(false);
 
@@ -35,8 +38,8 @@ export function VideoStage({ state, src }: { state: GameState; src: string | und
     const v = ref.current;
     if (!v || !src) return;
     const apply = () => {
-      const want = targetSeconds(state);
-      if (state.video_state === "playing") {
+      const want = targetSeconds({ video_state, video_started_at, video_pos_ms } as GameState);
+      if (video_state === "playing") {
         // only jump when clearly off (e.g. the screen was reloaded mid-song) — small clock skew is fine
         if (Math.abs(v.currentTime - want) > 1.5 && (!v.duration || want < v.duration)) v.currentTime = want;
         if (v.paused && !v.ended) {
@@ -48,13 +51,13 @@ export function VideoStage({ state, src }: { state: GameState; src: string | und
       } else {
         v.pause();
         // the server's pause position is a little later than the instant pause above — don't jump for that
-        if (state.video_state === "stopped" ? v.currentTime > 0.05 : Math.abs(v.currentTime - want) > 1.5) v.currentTime = want;
+        if (video_state === "stopped" ? v.currentTime > 0.05 : Math.abs(v.currentTime - want) > 1.5) v.currentTime = want;
       }
     };
     if (v.readyState >= 1) apply();
     else v.addEventListener("loadedmetadata", apply, { once: true });
     return () => v.removeEventListener("loadedmetadata", apply);
-  }, [state, src]);
+  }, [video_state, video_started_at, video_pos_ms, src]);
 
   return (
     <div className="absolute inset-0 flex items-center justify-center bg-black">
