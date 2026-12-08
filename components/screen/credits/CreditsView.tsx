@@ -16,6 +16,61 @@ const SPEED = 0.07;
 /** Photos beside the names (the rest appear in the final wall). */
 const SIDE_PHOTOS = 40;
 const MAX_WALL = 240;
+/** The final wall never has fewer cells than this; cells without a photo get a placeholder card. */
+const MIN_WALL = 96;
+
+/** A photo, or null = Christmas placeholder card (not enough photos sent). */
+type Slot = CreditPhoto | null;
+
+/** Spreads photos evenly over `total` slots (sampling if there are more), placeholders fill the rest. */
+function spreadOver(photos: CreditPhoto[], total: number): Slot[] {
+  if (photos.length >= total) return Array.from({ length: total }, (_, i) => photos[Math.floor((i * photos.length) / total)]);
+  const out: Slot[] = Array(total).fill(null);
+  photos.forEach((p, k) => (out[Math.floor((k * total) / photos.length)] = p));
+  return out;
+}
+
+const PLACEHOLDERS = [
+  { emoji: "🎄", from: "#15803d", to: "#052e16" },
+  { emoji: "🎅", from: "#dc2626", to: "#450a0a" },
+  { emoji: "⛄", from: "#1d4ed8", to: "#172554" },
+  { emoji: "🎁", from: "#ca8a04", to: "#422006" },
+  { emoji: "⭐", from: "#4338ca", to: "#1e1b4b" },
+  { emoji: "🔔", from: "#be185d", to: "#500724" },
+  { emoji: "❄️", from: "#0891b2", to: "#083344" },
+  { emoji: "🦌", from: "#c2410c", to: "#431407" },
+];
+
+/** Festive card used where a photo is missing. `big` = polaroid size with a caption. */
+function PlaceholderArt({ i, big = false }: { i: number; big?: boolean }) {
+  const ph = PLACEHOLDERS[Math.floor(rand(i, 13) * PLACEHOLDERS.length)];
+  return (
+    <div
+      className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden"
+      style={{ background: `radial-gradient(circle at 30% 25%, ${ph.from}, ${ph.to})` }}
+    >
+      {/* a few sparkles */}
+      {[0, 1, 2, 3].map((k) => (
+        <span
+          key={k}
+          className="absolute rounded-full bg-white"
+          style={{
+            left: `${10 + rand(i * 4 + k, 14) * 80}%`,
+            top: `${10 + rand(i * 4 + k, 15) * 80}%`,
+            width: big ? "0.5vw" : "0.25vw",
+            height: big ? "0.5vw" : "0.25vw",
+            opacity: 0.7,
+            animation: `credits-twinkle ${1.5 + rand(i * 4 + k, 16)}s ease-in-out ${-rand(i * 4 + k, 17) * 2}s infinite`,
+          }}
+        />
+      ))}
+      <span className="leading-none drop-shadow-[0_0.3vw_0.6vw_rgba(0,0,0,0.5)]" style={{ fontSize: big ? "8vw" : "3.2vw" }}>
+        {ph.emoji}
+      </span>
+      {big && <span className="mt-[1vh] font-serif text-[1.8vw] font-black italic text-yellow-200">{c.merry}</span>}
+    </div>
+  );
+}
 const LIGHTS = ["#ef4444", "#facc15", "#22c55e", "#3b82f6", "#f472b6"];
 
 /** Deterministic 0..1 "random" so renders stay pure. */
@@ -103,10 +158,10 @@ function Roll({
     return () => controls.stop();
   }, [y, speed]);
 
-  const side = useMemo(() => {
-    if (photos.length <= SIDE_PHOTOS) return photos;
-    return Array.from({ length: SIDE_PHOTOS }, (_, i) => photos[Math.floor((i * photos.length) / SIDE_PHOTOS)]);
-  }, [photos]);
+  // How many polaroids depends on how many names there are (so the roll length fits the crowd),
+  // not on how many photos were sent; missing ones become placeholder cards.
+  const sideCount = Math.min(SIDE_PHOTOS, Math.max(10, Math.round(players.length / 3)));
+  const side = useMemo(() => spreadOver(photos, sideCount), [photos, sideCount]);
   const pairs = Math.ceil(side.length / 2);
 
   const groups = TEAMS.map((t) => ({ team: t, names: players.filter((p) => p.team_id === t.id) }));
@@ -119,10 +174,10 @@ function Roll({
         const k = Math.floor(i / 2);
         const right = i % 2 === 1;
         const frac = (k + (right ? 0.5 : 0)) / Math.max(pairs, 1);
-        const team = TEAMS.find((t) => t.id === p.team_id);
+        const team = p ? TEAMS.find((t) => t.id === p.team_id) : undefined;
         return (
           <div
-            key={p.id}
+            key={p?.id ?? `ph-${i}`}
             className="absolute w-[22vw] bg-white p-[0.7vw] pb-[2.6vw] shadow-[0_1vw_3vw_rgba(0,0,0,0.6)]"
             style={{
               // after the title card, spread over the rest (stop before the closing "ありがとう")
@@ -131,8 +186,14 @@ function Roll({
               transform: `rotate(${(right ? 1 : -1) * (3 + rand(i, 2) * 6)}deg)`,
             }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element -- signed URLs, no optimisation */}
-            <img src={p.full ?? p.url} alt="" className="aspect-[4/3] w-full object-cover" loading="eager" />
+            {p ? (
+              /* eslint-disable-next-line @next/next/no-img-element -- signed URLs, no optimisation */
+              <img src={p.full ?? p.url} alt="" className="aspect-[4/3] w-full object-cover" loading="eager" />
+            ) : (
+              <div className="aspect-[4/3] w-full">
+                <PlaceholderArt i={i} big />
+              </div>
+            )}
             {team && (
               <span className="absolute bottom-[0.5vw] right-[1vw] text-[1.8vw] font-black" style={{ color: team.color }}>
                 {team.symbol}
@@ -207,19 +268,18 @@ function NameGrid({ names }: { names: ScreenPlayer[] }) {
 
 function Finale({ photos }: { photos: CreditPhoto[] }) {
   const tiles = useMemo(() => {
-    const n = Math.min(photos.length, MAX_WALL);
-    if (!n) return { cols: 0, rows: 0, list: [] as CreditPhoto[] };
-    const cols = Math.max(3, Math.ceil(Math.sqrt((n * 16) / 9)));
+    const shown = photos.slice(0, MAX_WALL);
+    const n = Math.max(shown.length, MIN_WALL);
+    const cols = Math.ceil(Math.sqrt((n * 16) / 9));
     const rows = Math.ceil(n / cols);
-    // fill every cell (repeat photos if needed) so the wall has no holes
-    const list = Array.from({ length: cols * rows }, (_, i) => photos[i % n]);
-    return { cols, rows, list };
+    // every cell is filled: real photos spread evenly, placeholder cards in between
+    return { cols, rows, list: spreadOver(shown, cols * rows) };
   }, [photos]);
   const spread = Math.min(4, 1 + tiles.list.length / 40); // seconds over which tiles arrive
 
   return (
     <div className="absolute inset-0">
-      {tiles.list.length > 0 && (
+      {(
         <motion.div
           className="absolute inset-0 grid gap-[0.3vw] p-[0.3vw]"
           style={{
@@ -238,8 +298,12 @@ function Finale({ photos }: { photos: CreditPhoto[] }) {
               animate={{ opacity: 1, scale: 1, rotate: 0 }}
               transition={{ duration: 0.7, delay: rand(i, 4) * spread, ease: "backOut" }}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element -- signed URLs */}
-              <img src={p.url} alt="" className="h-full w-full object-cover" />
+              {p ? (
+                /* eslint-disable-next-line @next/next/no-img-element -- signed URLs */
+                <img src={p.url} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <PlaceholderArt i={i} />
+              )}
             </motion.div>
           ))}
         </motion.div>
@@ -259,7 +323,6 @@ function Finale({ photos }: { photos: CreditPhoto[] }) {
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: spread + 1.5, duration: 1.2, ease: "easeOut" }}
       >
-        {tiles.list.length === 0 && <p className="text-[9vw] leading-none">🎄</p>}
         <p className="font-serif text-[8vw] font-black italic leading-none text-yellow-300 [text-shadow:0_0_3vw_rgba(250,204,21,0.8)]">
           {c.merry}
         </p>

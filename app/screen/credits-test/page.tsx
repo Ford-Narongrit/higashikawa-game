@@ -8,6 +8,7 @@ import type { ScreenPlayer } from "@/lib/types";
  *   /screen/credits-test            → real players + real approved photos
  *   /screen/credits-test?demo=150   → 150 fake names + fake photos (nothing from the database)
  *   &speed=5                        → roll 5× faster
+ *   &photos=20                      → with demo: how many fake photos (default 1.5 × names)
  *   ?finale=1                       → only the last page (photo wall + Merry Christmas)
  * Press R to restart.
  */
@@ -24,7 +25,8 @@ export default function CreditsTest() {
     setSpeed(Number(q.get("speed")) || 1);
     setFinale(q.get("finale") === "1");
     if (demo > 0) {
-      setData({ players: fakePlayers(demo), photos: fakePhotos(Math.round(demo * 1.5)) });
+      const n = q.get("photos");
+      setData({ players: fakePlayers(demo), photos: fakePhotos(n !== null ? Number(n) : Math.round(demo * 1.5)) });
     } else {
       fetch("/api/screen", { cache: "no-store" })
         .then((r) => r.json())
