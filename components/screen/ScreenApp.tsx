@@ -10,6 +10,8 @@ import type { GameState, ScreenPlayer, Team, TeamScore } from "@/lib/types";
 import { useLiveRefresh } from "@/lib/useLiveRefresh";
 import { Leaderboard } from "./Leaderboard";
 import { onStage } from "@/lib/stage-channel";
+import { useStageVideos } from "@/lib/video-cache";
+import { VideoStage } from "./video/VideoStage";
 import { RulesView } from "./rules/RulesView";
 import { CreditsView } from "./credits/CreditsView";
 import { DanceStage } from "./stage/DanceStage";
@@ -34,52 +36,68 @@ export function ScreenApp() {
   }, []);
   // Joins aren't pushed via realtime (players table is private), so poll briskly.
   useLiveRefresh(refresh, { connectedMs: 3_000, fallbackMs: 3_000 });
-  const musicPlaying = useMusicPlaying(data?.state);
+  // /admin pushes each new game_state over BroadcastChannel → react at once; the newer copy wins.
+  const [pushed, setPushed] = useState<GameState | null>(null);
+  useEffect(() => onStage((m) => m.type === "state" && setPushed(m.state)), []);
+  const shown =
+    data && pushed && Date.parse(pushed.updated_at) > Date.parse(data.state.updated_at)
+      ? { ...data, state: { ...data.state, ...pushed } }
+      : data;
+  const musicPlaying = useMusicPlaying(shown?.state);
+  // download stage videos in the background, whatever is on screen, so they're ready offline
+  const videos = useStageVideos(!!data);
 
   return (
     <div
       className={`fixed inset-0 overflow-hidden bg-[#07070c] text-white select-none ${
-        ["tree", "credits", "finale"].includes(data?.state.screen_view ?? "") ? "cursor-none" : ""
+        ["tree", "credits", "finale", "video"].includes(shown?.state.screen_view ?? "") ? "cursor-none" : ""
       }`}
       onDoubleClick={() =>
         document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
       }
     >
-      {data && (
+      {shown && (
         <AnimatePresence mode="wait">
           <motion.div
-            key={data.state.screen_view}
+            key={shown.state.screen_view}
             className="absolute inset-0"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5 }}
           >
-            {data.state.screen_view === "join" && <JoinView players={data.players} />}
-            {data.state.screen_view === "teams" && (
-              <TeamsView players={data.players} revealed={data.state.teams_revealed} />
+            {shown.state.screen_view === "join" && <JoinView players={shown.players} />}
+            {shown.state.screen_view === "teams" && (
+              <TeamsView players={shown.players} revealed={shown.state.teams_revealed} />
             )}
-            {(data.state.screen_view === "rules1" || data.state.screen_view === "rules2") && (
-              <RulesView game={data.state.screen_view} step={data.state.rules_step ?? 0} />
+            {(shown.state.screen_view === "rules1" || shown.state.screen_view === "rules2") && (
+              <RulesView game={shown.state.screen_view} step={shown.state.rules_step ?? 0} />
             )}
-            {data.state.screen_view === "game1" && (
-              <DanceStage playing={musicPlaying} round={data.state.game_round ?? 1} />
+            {shown.state.screen_view === "game1" && (
+              <DanceStage playing={musicPlaying} round={shown.state.game_round ?? 1} />
             )}
-            {data.state.screen_view === "game2" && <TimerStage state={data.state} />}
-            {data.state.screen_view === "leaderboard" && <Leaderboard />}
-            {data.state.screen_view === "tree" && <TreeView />}
+            {shown.state.screen_view === "game2" && <TimerStage state={shown.state} />}
+            {shown.state.screen_view === "leaderboard" && <Leaderboard />}
+            {shown.state.screen_view === "tree" && <TreeView />}
             {/* rules_step doubles as a replay counter: Ford's "replay" button changes it → restart */}
-            {data.state.screen_view === "credits" && (
-              <CreditsView key={data.state.rules_step} players={data.players} />
+            {shown.state.screen_view === "credits" && (
+              <CreditsView key={shown.state.rules_step} players={shown.players} />
             )}
-            {data.state.screen_view === "finale" && (
-              <CreditsView key={data.state.rules_step} players={data.players} startAtFinale />
+            {shown.state.screen_view === "video" && (
+              <VideoStage
+                key={shown.state.video_id ?? "none"}
+                state={shown.state}
+                src={shown.state.video_id ? videos.urls[shown.state.video_id] : undefined}
+              />
+            )}
+            {shown.state.screen_view === "finale" && (
+              <CreditsView key={shown.state.rules_step} players={shown.players} startAtFinale />
             )}
           </motion.div>
         </AnimatePresence>
       )}
       {/* The tree is the group-photo backdrop: no UI and no cursor on top of it. */}
-      {!["tree", "credits", "finale"].includes(data?.state.screen_view ?? "") && <SoundToggle />}
+      {!["tree", "credits", "finale", "video"].includes(shown?.state.screen_view ?? "") && <SoundToggle />}
     </div>
   );
 }

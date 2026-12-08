@@ -1,10 +1,10 @@
 export type Room = "A" | "B" | "C" | "D" | "E" | "F";
 export const ROOMS: Room[] = ["A", "B", "C", "D", "E", "F"];
 
-export type ScreenView = "join" | "teams" | "rules1" | "game1" | "rules2" | "game2" | "leaderboard" | "tree" | "credits" | "finale";
-export const SCREEN_VIEWS: ScreenView[] = ["join", "teams", "rules1", "game1", "rules2", "game2", "leaderboard", "tree", "credits", "finale"];
+export type ScreenView = "join" | "teams" | "rules1" | "game1" | "rules2" | "game2" | "leaderboard" | "tree" | "credits" | "finale" | "video";
+export const SCREEN_VIEWS: ScreenView[] = ["join", "teams", "rules1", "game1", "rules2", "game2", "leaderboard", "tree", "credits", "finale", "video"];
 /** Views offered in the /admin menu ("tree" still works but is no longer used at the event). */
-export const MENU_VIEWS: ScreenView[] = SCREEN_VIEWS.filter((v) => v !== "tree");
+export const MENU_VIEWS: ScreenView[] = SCREEN_VIEWS.filter((v) => v !== "tree" && v !== "video");
 
 export type Team = {
   id: number;
@@ -30,6 +30,11 @@ export type GameState = {
   timer_ends_at: string | null;
   timer_left_ms: number;
   timer_total_ms: number;
+  /** Stage video: playing → position = now − video_started_at; paused/stopped → video_pos_ms. */
+  video_id: string | null;
+  video_state: VideoState;
+  video_started_at: string | null;
+  video_pos_ms: number;
   updated_at: string;
 };
 
@@ -82,6 +87,19 @@ export type MusicTrack = {
   slot: MusicSlot;
   title: string;
   size_bytes: number | null;
+  position: number;
+  url: string | null;
+};
+
+export type VideoState = "stopped" | "playing" | "paused";
+export type VideoSlot = "show1" | "show2" | "other";
+export const VIDEO_SLOTS: VideoSlot[] = ["show1", "show2", "other"];
+export type StageVideo = {
+  id: string;
+  slot: VideoSlot;
+  title: string;
+  size_bytes: number | null;
+  duration_ms: number | null;
   position: number;
   url: string | null;
 };

@@ -62,9 +62,10 @@ teams        id (1-4), key ('spade'|'heart'|'diamond'|'club'), symbol, name_ja, 
 players      id uuid, name, room ('A'..'F'), pin_hash, token_hash, team_id null,
              created_at, last_seen_at
 game_state   singleton: teams_revealed bool, box_open bool, photo_open bool,
-             screen_view ('join'|'teams'|'rules1'|'game1'|'rules2'|'game2'|'leaderboard'|'tree'|'credits'|'finale'),
+             screen_view ('join'|'teams'|'rules1'|'game1'|'rules2'|'game2'|'leaderboard'|'tree'|'credits'|'finale'|'video'),
              rules_step smallint, game_round smallint, music_playing bool, music_at,
-             timer_ends_at null, timer_left_ms, timer_total_ms, updated_at
+             timer_ends_at null, timer_left_ms, timer_total_ms,
+             video_id null, video_state ('stopped'|'playing'|'paused'), video_started_at, video_pos_ms, updated_at
 score_events id, team_id, points int, kind ('admin'|'box'|'photo'), label,
              player_id null, photo_id null unique, box_code_id null unique,
              voided bool default false, created_at
@@ -78,6 +79,8 @@ settings     prize_table (jsonb), photo_points (5), max_photos_per_player (2),
 music_tracks id, slot ('opening'|'show1'|'game1'|'break'|'game2'|'show2'|'closing'|'other'),
              title, path (bucket private 'music'), size_bytes, position, created_at
              — anon อ่าน/เขียนไม่ได้, reset ไม่ลบ
+stage_videos id, slot ('show1'|'show2'|'other'), title, path (bucket private 'videos'),
+             size_bytes, duration_ms, position, created_at — anon อ่าน/เขียนไม่ได้, reset ไม่ลบ
 ```
 
 - การใช้รหัสกล่องต้องเป็น atomic (ทำเป็น Postgres function):
@@ -167,6 +170,13 @@ music_tracks id, slot ('opening'|'show1'|'game1'|'break'|'game2'|'show2'|'closin
 - จบด้วยกำแพงรูปเต็มจอ (สูงสุด 240 รูป, thumbnail) + Merry Christmas
 - รูปไม่พอ/ไม่มีเลย → ช่องที่ขาดเป็นการ์ดคริสต์มาส (placeholder) กำแพงมีอย่างน้อย 96 ช่องเสมอ · จำนวนโพลารอยด์ข้างชื่อ = ผู้เล่น ÷ 3 (10–40) ไม่ขึ้นกับจำนวนรูป
 - ปุ่ม "เล่นใหม่" ใน `/admin` เปลี่ยน `rules_step` (ใช้เป็นตัวนับ) → จอเริ่มใหม่ตั้งแต่ต้น
+
+**`video`** (วิดีโอเต็มจอ เช่น MV ตอนการแสดง)
+- Ford อัปโหลดใน `/admin` ส่วน "วิดีโอบนจอเวที" → กด ▶ เล่นบนจอ → `screen_view = 'video'` (ไม่อยู่ในปุ่มเมนูจอเวที เข้าได้จากปุ่มเล่นวิดีโอเท่านั้น)
+- เวลาอิงนาฬิกาเซิร์ฟเวอร์ (`/api/admin/videos/control`) จอโหลดใหม่กลางเพลงก็เล่นต่อจากจุดเดิม
+- `/screen` ดาวน์โหลดทุกวิดีโอเก็บใน Cache Storage ล่วงหน้า (`lib/video-cache.ts`) · เสียงออกจากหน้าต่าง `/screen` ต้องคลิกหน้าต่างนั้นสักครั้งก่อน
+- `/admin` ส่ง game_state ใหม่ไป `/screen` ทันทีผ่าน BroadcastChannel ทุกครั้งที่กดคำสั่ง (ไม่ต้องรอ realtime)
+- MV เพลง 恋 (การแสดง 1) สร้างด้วยสคริปต์นอก repo (canvas → ffmpeg, HEVC ≤ 50MB) — ไฟล์เนื้อเพลงไม่เก็บใน repo
 
 **`finale`** (หน้าสุดท้ายเครดิต) — ข้ามไปกำแพงรูป + Merry Christmas ทันทีแล้วค้างไว้ ใช้เป็นฉากถ่ายรูปรวม
 - Ford ตัดสินใจ (2026-12-08) เอา "ต้นไม้ 3D" ออกจากเมนู `/admin` (`MENU_VIEWS`) ใช้หน้านี้แทน · โค้ด tree ยังอยู่ เปิดได้ที่ `/screen/tree-test`

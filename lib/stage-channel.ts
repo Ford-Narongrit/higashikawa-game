@@ -3,7 +3,12 @@
 // ทันที ไม่ต้องผ่านเน็ต — ใช้ให้ภาพเต้นบนจอเวทีหยุดพร้อมเพลง
 // (ถ้าเปิดคนละเบราว์เซอร์ จอเวทียังรู้จาก game_state.music_playing แต่ช้ากว่าเล็กน้อย)
 
-export type StageMessage = { type: "music"; playing: boolean; at: number };
+import type { GameState } from "./types";
+
+export type StageMessage =
+  | { type: "music"; playing: boolean; at: number }
+  /** A fresh game_state from the server, so /screen reacts at once instead of waiting for realtime/polling. */
+  | { type: "state"; state: GameState };
 
 const NAME = "higashikawa-stage";
 

@@ -13,6 +13,8 @@ import { api, btn, card } from "./api";
 import { BoxAdmin } from "./BoxAdmin";
 import { PhotoReview } from "./PhotoReview";
 import { MusicBar, MusicPanel } from "./MusicPanel";
+import { VideoPanel } from "./VideoPanel";
+import { postStage } from "@/lib/stage-channel";
 import { ResetPanel } from "./ResetPanel";
 import { ScorePanel } from "./ScorePanel";
 
@@ -35,6 +37,7 @@ export function AdminApp() {
     setState((s) => (s ? { ...s, ...patch } : s));
     try {
       const next = await api<GameState>("/api/admin/state", "PATCH", patch);
+      postStage({ type: "state", state: next });
       if (id === lastPatch.current) setState(next);
     } catch (e) {
       setError(String(e));
@@ -48,9 +51,16 @@ export function AdminApp() {
     api("/api/admin/state", "PATCH", { music_playing: live }).catch(() => {});
   }, [live]);
 
+  /** A state the server just returned: show it here and tell /screen at once. */
+  function applyServerState(next: GameState) {
+    lastPatch.current++; // an older in-flight patch reply must not overwrite this
+    setState(next);
+    postStage({ type: "state", state: next });
+  }
+
   async function timer(action: "start" | "pause" | "reset" | "add", ms?: number) {
     try {
-      setState(await api<GameState>("/api/admin/timer", "POST", { action, ms }));
+      applyServerState(await api<GameState>("/api/admin/timer", "POST", { action, ms }));
     } catch (e) {
       setError(String(e));
     }
@@ -154,6 +164,7 @@ export function AdminApp() {
       )}
 
       <MusicPanel onError={setError} />
+      {state && <VideoPanel state={state} onState={applyServerState} onError={setError} />}
       <ScorePanel onError={setError} />
       <PhotoReview onError={setError} />
       <BoxAdmin onError={setError} />
