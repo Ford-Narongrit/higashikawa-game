@@ -8,18 +8,21 @@ import type { ScreenPlayer } from "@/lib/types";
  *   /screen/credits-test            → real players + real approved photos
  *   /screen/credits-test?demo=150   → 150 fake names + fake photos (nothing from the database)
  *   &speed=5                        → roll 5× faster
+ *   ?finale=1                       → only the last page (photo wall + Merry Christmas)
  * Press R to restart.
  */
 export default function CreditsTest() {
   const [data, setData] = useState<{ players: ScreenPlayer[]; photos?: CreditPhoto[] } | null>(null);
   const [run, setRun] = useState(0);
   const [speed, setSpeed] = useState(1);
+  const [finale, setFinale] = useState(false);
 
   useEffect(() => {
     const q = new URLSearchParams(location.search);
     const demo = Number(q.get("demo"));
     /* eslint-disable react-hooks/set-state-in-effect -- read the URL once on mount */
     setSpeed(Number(q.get("speed")) || 1);
+    setFinale(q.get("finale") === "1");
     if (demo > 0) {
       setData({ players: fakePlayers(demo), photos: fakePhotos(Math.round(demo * 1.5)) });
     } else {
@@ -35,7 +38,7 @@ export default function CreditsTest() {
 
   return (
     <div className="fixed inset-0 bg-[#07070c] text-white select-none">
-      {data && <CreditsView key={run} players={data.players} photos={data.photos} speed={speed} />}
+      {data && <CreditsView key={run} players={data.players} photos={data.photos} speed={speed} startAtFinale={finale} />}
     </div>
   );
 }

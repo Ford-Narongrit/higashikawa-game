@@ -39,7 +39,7 @@ export function ScreenApp() {
   return (
     <div
       className={`fixed inset-0 overflow-hidden bg-[#07070c] text-white select-none ${
-        data?.state.screen_view === "tree" || data?.state.screen_view === "credits" ? "cursor-none" : ""
+        ["tree", "credits", "finale"].includes(data?.state.screen_view ?? "") ? "cursor-none" : ""
       }`}
       onDoubleClick={() =>
         document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
@@ -72,11 +72,14 @@ export function ScreenApp() {
             {data.state.screen_view === "credits" && (
               <CreditsView key={data.state.rules_step} players={data.players} />
             )}
+            {data.state.screen_view === "finale" && (
+              <CreditsView key={data.state.rules_step} players={data.players} startAtFinale />
+            )}
           </motion.div>
         </AnimatePresence>
       )}
       {/* The tree is the group-photo backdrop: no UI and no cursor on top of it. */}
-      {data?.state.screen_view !== "tree" && data?.state.screen_view !== "credits" && <SoundToggle />}
+      {!["tree", "credits", "finale"].includes(data?.state.screen_view ?? "") && <SoundToggle />}
     </div>
   );
 }

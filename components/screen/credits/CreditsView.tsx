@@ -28,14 +28,17 @@ export function CreditsView({
   players,
   photos: given,
   speed = 1,
+  startAtFinale = false,
 }: {
   players: ScreenPlayer[];
   photos?: CreditPhoto[];
   /** Roll speed multiplier (preview page only). */
   speed?: number;
+  /** Skip the roll: show the photo wall + Merry Christmas straight away ("finale" view). */
+  startAtFinale?: boolean;
 }) {
   const [fetched, setFetched] = useState<CreditPhoto[] | null>(null);
-  const [finale, setFinale] = useState(false);
+  const [finale, setFinale] = useState(startAtFinale);
   const photos = given ?? fetched;
 
   useEffect(() => {

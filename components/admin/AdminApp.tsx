@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { setAdminLang, useAdminCopy, useAdminLang } from "@/lib/admin-lang";
 import { ADMIN_LANGS } from "@/lib/copy";
 import { TEAMS, teamById } from "@/lib/teams";
-import { ROOMS, SCREEN_VIEWS, type AdminPlayer, type GameState, type Room } from "@/lib/types";
+import { MENU_VIEWS, ROOMS, type AdminPlayer, type GameState, type Room } from "@/lib/types";
 import { copy } from "@/lib/copy";
 import { useMusic } from "@/lib/music-player";
 import { enableSound, playSound } from "@/lib/sound";
@@ -90,12 +90,12 @@ export function AdminApp() {
           <section className={card}>
             <h2 className="mb-3 font-bold">{t.screenView}</h2>
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-              {SCREEN_VIEWS.map((v) => (
+              {MENU_VIEWS.map((v) => (
                 <button
                   key={v}
                   onClick={() =>
                     patchState(
-                      v.startsWith("rules") || v === "credits"
+                      v.startsWith("rules") || v === "credits" || v === "finale"
                         ? { screen_view: v, rules_step: 0 }
                         : v === "game2" && (state.game_round ?? 1) > 2 // game 2 has only rounds 1–2
                           ? { screen_view: v, game_round: 1 }
@@ -117,6 +117,17 @@ export function AdminApp() {
             )}
             {state.screen_view === "game1" && (
               <Game1Control round={state.game_round ?? 1} onRound={(n) => patchState({ game_round: n })} live={live} />
+            )}
+            {state.screen_view === "finale" && (
+              <div className="mt-3 flex flex-col gap-2 rounded-lg border border-orange-500/60 p-3">
+                <button
+                  onClick={() => patchState({ rules_step: ((state.rules_step ?? 0) + 1) % 30 })}
+                  className={`${btn} w-fit bg-orange-600 px-6 py-3`}
+                >
+                  ↺
+                </button>
+                <p className="text-sm text-zinc-400">{t.finaleHelp}</p>
+              </div>
             )}
             {state.screen_view === "credits" && (
               <div className="mt-3 flex flex-col gap-2 rounded-lg border border-orange-500/60 p-3">

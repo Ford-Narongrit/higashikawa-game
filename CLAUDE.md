@@ -17,7 +17,7 @@
 | 1 | 8:50–9:35 | นั่งที่ไหนก็ได้ ผอ.เปิดงาน โชว์ แล้วทุกคนสแกน QR เข้าร่วม | จอเวทีโชว์ QR และจำนวนคนที่เข้าแล้ว → Ford กด **เปิดเผยทีม** |
 | 2 | 9:45–10:30 | เกม 1 (椅子取りゲーム เก้าอี้ดนตรี 7 รอบ: รอบ 1–2 แยกทีม, รอบ 3–7 รวมทุกทีม · คนชนะ 1位 100 / 2位 50 / 3位 25 ให้ทีมของคนนั้น) | จอเวทีอธิบายกติกา → Ford เล่น/หยุดเพลงจาก `/admin` → กรรมการนับ แล้ว Ford กดให้คะแนน |
 | 3 | 10:50–11:35 | เกม 2 (ジェスチャー天才 ทายท่าทางส่งต่อแถว 10 คน คนละ 15 วิ, ข้อละ 1 คะแนน, 2 รอบ × 10 นาที) | เหมือนคาบ 2 |
-| 4 | 11:45–12:30 | เปิดกล่องของขวัญ (ใส่รหัส/สแกน QR) สรุปคะแนน ผอ.พูด ถ่ายรูปหน้าต้นไม้ 3D | Ford เปิดระบบกล่อง → กระดานคะแนน → ต้นไม้ 3D |
+| 4 | 11:45–12:30 | เปิดกล่องของขวัญ (ใส่รหัส/สแกน QR) สรุปคะแนน ผอ.พูด ถ่ายรูปหน้าต้นไม้ 3D | Ford เปิดระบบกล่อง → กระดานคะแนน → เครดิตตอนจบ → หน้าสุดท้ายเครดิต (ฉากถ่ายรูป) |
 
 ส่งรูปบรรยากาศได้ตลอดหลังเปิดเผยทีม ผู้เล่นอาจปิดเบราว์เซอร์ ล็อกจอ หรือหลุดเน็ตได้ทุกเมื่อ **ระบบต้องให้ผู้เล่นกลับเข้าชื่อเดิมได้เสมอ**
 ในยิมมี Wi-Fi
@@ -62,7 +62,7 @@ teams        id (1-4), key ('spade'|'heart'|'diamond'|'club'), symbol, name_ja, 
 players      id uuid, name, room ('A'..'F'), pin_hash, token_hash, team_id null,
              created_at, last_seen_at
 game_state   singleton: teams_revealed bool, box_open bool, photo_open bool,
-             screen_view ('join'|'teams'|'rules1'|'game1'|'rules2'|'game2'|'leaderboard'|'tree'|'credits'),
+             screen_view ('join'|'teams'|'rules1'|'game1'|'rules2'|'game2'|'leaderboard'|'tree'|'credits'|'finale'),
              rules_step smallint, game_round smallint, music_playing bool, music_at,
              timer_ends_at null, timer_left_ms, timer_total_ms, updated_at
 score_events id, team_id, points int, kind ('admin'|'box'|'photo'), label,
@@ -166,6 +166,9 @@ music_tracks id, slot ('opening'|'show1'|'game1'|'break'|'game2'|'show2'|'closin
 - รายชื่อทุกคนแยกทีมเลื่อนขึ้น + รูปที่ approved เป็นโพลารอยด์ซ้าย-ขวา (สูงสุด 40 รูป ใช้รูปเต็ม) หิมะ + ไฟประดับ
 - จบด้วยกำแพงรูปเต็มจอ (สูงสุด 240 รูป, thumbnail) + Merry Christmas
 - ปุ่ม "เล่นใหม่" ใน `/admin` เปลี่ยน `rules_step` (ใช้เป็นตัวนับ) → จอเริ่มใหม่ตั้งแต่ต้น
+
+**`finale`** (หน้าสุดท้ายเครดิต) — ข้ามไปกำแพงรูป + Merry Christmas ทันทีแล้วค้างไว้ ใช้เป็นฉากถ่ายรูปรวม
+- Ford ตัดสินใจ (2026-12-08) เอา "ต้นไม้ 3D" ออกจากเมนู `/admin` (`MENU_VIEWS`) ใช้หน้านี้แทน · โค้ด tree ยังอยู่ เปิดได้ที่ `/screen/tree-test`
 
 ### `/admin` — Ford ใช้บน Mac เครื่องเดียวกับจอเวที (คนละหน้าต่าง)
 **เพลง**
