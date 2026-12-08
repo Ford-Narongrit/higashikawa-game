@@ -93,7 +93,15 @@ export function AdminApp() {
               {SCREEN_VIEWS.map((v) => (
                 <button
                   key={v}
-                  onClick={() => patchState(v.startsWith("rules") ? { screen_view: v, rules_step: 0 } : { screen_view: v })}
+                  onClick={() =>
+                    patchState(
+                      v.startsWith("rules")
+                        ? { screen_view: v, rules_step: 0 }
+                        : v === "game2" && (state.game_round ?? 1) > 2 // game 2 has only rounds 1–2
+                          ? { screen_view: v, game_round: 1 }
+                          : { screen_view: v },
+                    )
+                  }
                   className={`${btn} py-4 ${state.screen_view === v ? "bg-white text-black" : "bg-zinc-800"}`}
                 >
                   {t.views[v]}

@@ -35,7 +35,7 @@ export function TimerStage({ state }: { state: GameState }) {
   const done = left <= 0;
   const urgent = !done && left <= 10_000;
   const phase = done ? "end" : running ? "running" : left >= total ? "ready" : "paused";
-  const round2 = state.game_round >= 2;
+  const round2 = state.game_round === 2;
 
   const R = 300;
   const C = 2 * Math.PI * R;
