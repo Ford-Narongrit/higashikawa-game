@@ -45,7 +45,7 @@ export function ScreenApp() {
       : data;
   const musicPlaying = useMusicPlaying(shown?.state);
   // download stage videos in the background, whatever is on screen, so they're ready offline
-  const videos = useStageVideos(!!data);
+  const videos = useStageVideos(!!data, shown?.state.screen_view === "video" ? shown.state.video_id : null);
 
   return (
     <div

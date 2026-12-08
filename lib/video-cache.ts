@@ -1,7 +1,7 @@
 "use client";
 // วิดีโอบนจอเวที: ดาวน์โหลดเก็บใน Cache Storage ของเบราว์เซอร์ล่วงหน้า (ทีละไฟล์)
 // เล่นจาก blob ในเครื่อง → เน็ตหลุดตอนแสดงก็ไม่สะดุด
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { StageVideo } from "./types";
 
 const CACHE = "videos-v1";
@@ -28,11 +28,13 @@ async function cachedUrl(v: StageVideo): Promise<string | null> {
 
 /**
  * Keeps every stage video downloaded. Returns id → playable URL (local blob once cached,
- * the signed URL meanwhile) and how many are ready. Re-checks the list every minute.
+ * the signed URL meanwhile) and how many are ready. Re-checks the list every minute, and at once
+ * when asked to play a video it doesn't know yet (`wantId`, e.g. uploaded while /screen was open).
  */
-export function useStageVideos(enabled = true) {
+export function useStageVideos(enabled = true, wantId: string | null = null) {
   const [list, setList] = useState<StageVideo[]>([]);
   const [local, setLocal] = useState<Record<string, string>>({});
+  const syncRef = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
     if (!enabled) return;
@@ -63,6 +65,7 @@ export function useStageVideos(enabled = true) {
         if (url && url !== v.url) setLocal((m) => (m[v.id] === url ? m : { ...m, [v.id]: url }));
       }
     }
+    syncRef.current = sync;
     void sync();
     const id = setInterval(sync, 60_000);
     return () => {
@@ -70,6 +73,11 @@ export function useStageVideos(enabled = true) {
       clearInterval(id);
     };
   }, [enabled]);
+
+  const known = !wantId || list.some((v) => v.id === wantId);
+  useEffect(() => {
+    if (enabled && !known) void syncRef.current();
+  }, [enabled, known, wantId]);
 
   const urls: Record<string, string> = {};
   for (const v of list) {
