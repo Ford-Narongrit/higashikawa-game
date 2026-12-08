@@ -5,6 +5,9 @@ import { ADMIN_LANGS } from "@/lib/copy";
 import { TEAMS, teamById } from "@/lib/teams";
 import { ROOMS, SCREEN_VIEWS, type AdminPlayer, type GameState, type Room } from "@/lib/types";
 import { copy } from "@/lib/copy";
+import { useMusic } from "@/lib/music-player";
+import { enableSound, playSound } from "@/lib/sound";
+import { formatTime, useTimerLeft } from "@/components/screen/stage/TimerStage";
 import { useLiveRefresh } from "@/lib/useLiveRefresh";
 import { api, btn, card } from "./api";
 import { BoxAdmin } from "./BoxAdmin";
@@ -36,6 +39,20 @@ export function AdminApp() {
     } catch (e) {
       setError(String(e));
       loadState();
+    }
+  }
+
+  // Fallback for the game1 dance view when /screen runs in another browser (same browser hears it instantly).
+  const { live } = useMusic();
+  useEffect(() => {
+    api("/api/admin/state", "PATCH", { music_playing: live }).catch(() => {});
+  }, [live]);
+
+  async function timer(action: "start" | "pause" | "reset" | "add", ms?: number) {
+    try {
+      setState(await api<GameState>("/api/admin/timer", "POST", { action, ms }));
+    } catch (e) {
+      setError(String(e));
     }
   }
 
@@ -72,7 +89,7 @@ export function AdminApp() {
         <>
           <section className={card}>
             <h2 className="mb-3 font-bold">{t.screenView}</h2>
-            <div className="grid grid-cols-3 gap-2 md:grid-cols-6">
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
               {SCREEN_VIEWS.map((v) => (
                 <button
                   key={v}
@@ -89,6 +106,12 @@ export function AdminApp() {
                 step={state.rules_step ?? 0}
                 onStep={(n) => patchState({ rules_step: n })}
               />
+            )}
+            {state.screen_view === "game1" && (
+              <Game1Control round={state.game_round ?? 1} onRound={(n) => patchState({ game_round: n })} live={live} />
+            )}
+            {state.screen_view === "game2" && (
+              <TimerControl state={state} onRound={(n) => patchState({ game_round: n })} onTimer={timer} />
             )}
           </section>
 
@@ -153,6 +176,102 @@ function RulesControl({
           </li>
         ))}
       </ol>
+    </div>
+  );
+}
+
+function RoundButtons({ count, round, onRound }: { count: number; round: number; onRound: (n: number) => void }) {
+  const t = useAdminCopy();
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-sm text-zinc-400">{t.round}</span>
+      {Array.from({ length: count }, (_, k) => k + 1).map((n) => (
+        <button
+          key={n}
+          onClick={() => onRound(n)}
+          className={`${btn} min-w-12 py-2 ${n === round ? "bg-orange-600" : "bg-zinc-800"}`}
+        >
+          {n}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Musical chairs: the stage dances with the music; Ford stops it with ⏸ in the music bar. */
+function Game1Control({ round, onRound, live }: { round: number; onRound: (n: number) => void; live: boolean }) {
+  const t = useAdminCopy();
+  return (
+    <div className="mt-3 flex flex-col gap-3 rounded-lg border border-orange-500/60 p-3">
+      <RoundButtons count={7} round={round} onRound={onRound} />
+      <p className={`font-bold ${live ? "text-green-400" : "text-red-400"}`}>{t.game1Live(live)}</p>
+      <p className="text-sm text-zinc-400">{t.game1Help}</p>
+    </div>
+  );
+}
+
+/** Gesture game countdown. Beeps in the last 5 s and buzzes at 0 from this window. */
+function TimerControl({
+  state,
+  onRound,
+  onTimer,
+}: {
+  state: GameState;
+  onRound: (n: number) => void;
+  onTimer: (action: "start" | "pause" | "reset" | "add", ms?: number) => void;
+}) {
+  const t = useAdminCopy();
+  const left = useTimerLeft(state);
+  const running = state.timer_ends_at !== null;
+  const secs = Math.ceil(left / 1000);
+  const lastSecs = useRef(secs);
+  useEffect(() => {
+    const prev = lastSecs.current;
+    lastSecs.current = secs;
+    if (!running || secs >= prev) return;
+    if (secs === 0) playSound("buzzer");
+    else if (secs <= 5) playSound("tick");
+  }, [secs, running]);
+
+  return (
+    <div className="mt-3 flex flex-col gap-3 rounded-lg border border-orange-500/60 p-3">
+      <RoundButtons count={2} round={state.game_round ?? 1} onRound={onRound} />
+      <div className="flex flex-wrap items-center gap-3">
+        <span className={`w-36 text-5xl font-black tabular-nums ${left <= 10_000 ? "text-red-400" : ""}`}>
+          {formatTime(left)}
+        </span>
+        {running && left > 0 ? (
+          <button onClick={() => onTimer("pause")} className={`${btn} bg-red-600 px-6 py-4 text-lg`}>
+            {t.timerPause}
+          </button>
+        ) : (
+          <button
+            disabled={left <= 0}
+            onClick={() => {
+              enableSound(true); // this click unlocks audio for the ticks/buzzer
+              onTimer("start");
+            }}
+            className={`${btn} bg-green-600 px-6 py-4 text-lg`}
+          >
+            {left < state.timer_total_ms ? t.timerResume : t.timerStart}
+          </button>
+        )}
+        <button onClick={() => onTimer("add", -60_000)} className={`${btn} bg-zinc-800`}>
+          {t.timerAdd(-1)}
+        </button>
+        <button onClick={() => onTimer("add", 60_000)} className={`${btn} bg-zinc-800`}>
+          {t.timerAdd(1)}
+        </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-zinc-400">{t.timerReset}</span>
+        {[10, 5, 3, 1].map((m) => (
+          <button key={m} onClick={() => onTimer("reset", m * 60_000)} className={`${btn} bg-zinc-800 py-2`}>
+            {t.minutes(m)}
+          </button>
+        ))}
+      </div>
+      <p className="text-sm text-zinc-400">{t.timerHelp}</p>
     </div>
   );
 }

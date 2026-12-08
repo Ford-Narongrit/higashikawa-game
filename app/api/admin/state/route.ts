@@ -11,7 +11,7 @@ export async function GET() {
   return Response.json(await gameState());
 }
 
-/** PATCH { screen_view?, rules_step?, box_open?, photo_open? }. teams_revealed is only set via /reveal. */
+/** PATCH { screen_view?, rules_step?, game_round?, music_playing?, box_open?, photo_open? }. teams_revealed is only set via /reveal. */
 export async function PATCH(request: Request) {
   const denied = await requireAdmin();
   if (denied) return denied;
@@ -20,6 +20,13 @@ export async function PATCH(request: Request) {
   if (SCREEN_VIEWS.includes(body.screen_view as ScreenView)) patch.screen_view = body.screen_view;
   if (Number.isInteger(body.rules_step) && body.rules_step >= 0 && body.rules_step <= 30) {
     patch.rules_step = body.rules_step;
+  }
+  if (Number.isInteger(body.game_round) && body.game_round >= 1 && body.game_round <= 10) {
+    patch.game_round = body.game_round;
+  }
+  if (typeof body.music_playing === "boolean") {
+    patch.music_playing = body.music_playing;
+    patch.music_at = new Date().toISOString();
   }
   if (typeof body.box_open === "boolean") patch.box_open = body.box_open;
   if (typeof body.photo_open === "boolean") patch.photo_open = body.photo_open;

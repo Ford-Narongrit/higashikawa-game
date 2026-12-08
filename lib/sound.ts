@@ -26,7 +26,7 @@ function tone(freq: number, start: number, dur: number, type: OscillatorType = "
   osc.stop(t + dur + 0.05);
 }
 
-export type SoundName = "box" | "photo" | "admin" | "minus";
+export type SoundName = "box" | "photo" | "admin" | "minus" | "tick" | "buzzer";
 
 export function playSound(name: SoundName) {
   if (!enabled || !ctx) return;
@@ -42,6 +42,12 @@ export function playSound(name: SoundName) {
     case "admin": // fanfare
       [523, 659, 784].forEach((f, i) => tone(f, i * 0.12, 0.3, "sawtooth", 0.1));
       tone(1047, 0.36, 0.8, "sawtooth", 0.12);
+      break;
+    case "tick": // last seconds of the countdown
+      tone(880, 0, 0.12, "square", 0.12);
+      break;
+    case "buzzer": // time up
+      [0, 0.45, 0.9].forEach((s) => tone(220, s, 0.4, "sawtooth", 0.22));
       break;
     case "minus": // descending
       [440, 370, 311, 262].forEach((f, i) => tone(f, i * 0.15, 0.3, "sawtooth", 0.1));

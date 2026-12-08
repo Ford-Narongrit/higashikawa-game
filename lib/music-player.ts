@@ -3,6 +3,7 @@
 // - ไฟล์ทุกเพลงถูกเก็บใน Cache Storage ของเบราว์เซอร์ จึงเล่นได้แม้ Wi-Fi หลุด หรือรีโหลดหน้า
 // - กด "หยุด" แล้วเสียงหยุดทันที (สำคัญสำหรับเก้าอี้ดนตรี) กด "เล่นต่อ" เล่นต่อจากจุดเดิม
 import { useSyncExternalStore } from "react";
+import { postStage } from "./stage-channel";
 import { MUSIC_SLOTS, type MusicSlot, type MusicTrack } from "./types";
 
 export type EndMode = "next" | "stop" | "repeat";
@@ -34,6 +35,8 @@ type Snapshot = {
   duration: number;
   volume: number;
   endMode: EndMode;
+  /** Music is meant to be playing (changes only on real starts/stops, not between tracks). */
+  live: boolean;
 };
 
 let snap: Snapshot = {
@@ -46,6 +49,7 @@ let snap: Snapshot = {
   duration: 0,
   volume: 1,
   endMode: "next",
+  live: false,
 };
 const listeners = new Set<() => void>();
 const objectUrls = new Map<string, string>();
@@ -56,6 +60,12 @@ let downloading = false;
 function set(patch: Partial<Snapshot>) {
   snap = { ...snap, ...patch };
   listeners.forEach((l) => l());
+}
+
+/** Tell the stage screen (game1 dance view) at once that music started/stopped. */
+function announce(live: boolean) {
+  if (snap.live !== live) set({ live });
+  postStage({ type: "music", playing: live, at: Date.now() });
 }
 
 function el(): HTMLAudioElement {
@@ -79,6 +89,7 @@ function onEnded() {
     if (list.length) return play(list[(list.findIndex((t) => t.id === cur.id) + 1) % list.length].id);
   }
   set({ playing: false, time: 0 });
+  announce(false);
 }
 
 export function slotTracks(slot: MusicSlot): MusicTrack[] {
@@ -198,19 +209,25 @@ export async function play(id: string) {
   if (!src || snap.currentId !== id) return;
   a.src = src;
   a.volume = snap.volume;
-  await a.play().catch(() => set({ playing: false }));
+  announce(true);
+  await a.play().catch(() => {
+    set({ playing: false });
+    announce(false);
+  });
 }
 
 /** Instant stop that keeps the position (musical chairs). */
 export function pause() {
   cancelFade();
   audio?.pause();
+  announce(false);
 }
 
 export function resume() {
   if (!audio?.src) return;
   cancelFade();
-  void audio.play();
+  announce(true);
+  void audio.play().catch(() => announce(false));
 }
 
 export function step(dir: 1 | -1) {
@@ -248,6 +265,7 @@ export function fadeOut(ms = 3000) {
       a.pause();
       a.currentTime = 0;
       cancelFade();
+      announce(false);
     }
   }, 50);
 }

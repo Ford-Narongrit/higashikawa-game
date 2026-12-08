@@ -62,8 +62,9 @@ teams        id (1-4), key ('spade'|'heart'|'diamond'|'club'), symbol, name_ja, 
 players      id uuid, name, room ('A'..'F'), pin_hash, token_hash, team_id null,
              created_at, last_seen_at
 game_state   singleton: teams_revealed bool, box_open bool, photo_open bool,
-             screen_view ('join'|'teams'|'rules1'|'rules2'|'leaderboard'|'tree'),
-             rules_step smallint, updated_at
+             screen_view ('join'|'teams'|'rules1'|'game1'|'rules2'|'game2'|'leaderboard'|'tree'),
+             rules_step smallint, game_round smallint, music_playing bool, music_at,
+             timer_ends_at null, timer_left_ms, timer_total_ms, updated_at
 score_events id, team_id, points int, kind ('admin'|'box'|'photo'), label,
              player_id null, photo_id null unique, box_code_id null unique,
              voided bool default false, created_at
@@ -151,6 +152,15 @@ music_tracks id, slot ('opening'|'show1'|'game1'|'break'|'game2'|'show2'|'closin
 **`rules1` / `rules2`**
 - อธิบายกติกาเกม 1 (椅子取りゲーム) / เกม 2 (ジェスチャー天才) เป็นภาพเคลื่อนไหว + ภาษาญี่ปุ่นง่ายที่สุด มีฟุริงานะ
 - Ford เลื่อนขั้นจาก `/admin` (`game_state.rules_step`) · ข้อความอยู่ที่ `lib/copy.ts` → `rules`
+
+**`game1`** (ระหว่างเล่นเก้าอี้ดนตรี)
+- คนเต้นรอบเก้าอี้ตอนเพลงจาก `/admin` เล่น และค้างท่าทันที + 「ストップ！すわって！」 เมื่อกด ⏸ หยุด
+- รู้สถานะเพลงทันทีผ่าน BroadcastChannel (`lib/stage-channel.ts`) สำรองด้วย `game_state.music_playing`
+- แสดงรอบ (`game_round` 1–7)
+
+**`game2`** (ระหว่างเล่น ジェスチャー天才)
+- ตัวจับเวลาถอยหลังตัวใหญ่ (`timer_*`, ควบคุมผ่าน `/api/admin/timer`) + รอบ 1/2
+- เสียงติ๊ก 5 วิสุดท้ายและเสียงออดตอนหมดเวลา เล่นจากหน้าต่าง `/admin`
 
 ### `/admin` — Ford ใช้บน Mac เครื่องเดียวกับจอเวที (คนละหน้าต่าง)
 **เพลง**

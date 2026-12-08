@@ -9,7 +9,10 @@ import { enableSound } from "@/lib/sound";
 import type { GameState, ScreenPlayer, Team, TeamScore } from "@/lib/types";
 import { useLiveRefresh } from "@/lib/useLiveRefresh";
 import { Leaderboard } from "./Leaderboard";
+import { onStage } from "@/lib/stage-channel";
 import { RulesView } from "./rules/RulesView";
+import { DanceStage } from "./stage/DanceStage";
+import { TimerStage } from "./stage/TimerStage";
 
 // three.js only runs in the browser; also keeps it out of the bundle until the tree is shown.
 const TreeView = dynamic(() => import("./tree/TreeView").then((m) => m.TreeView), { ssr: false });
@@ -30,6 +33,7 @@ export function ScreenApp() {
   }, []);
   // Joins aren't pushed via realtime (players table is private), so poll briskly.
   useLiveRefresh(refresh, { connectedMs: 3_000, fallbackMs: 3_000 });
+  const musicPlaying = useMusicPlaying(data?.state);
 
   return (
     <div
@@ -57,6 +61,10 @@ export function ScreenApp() {
             {(data.state.screen_view === "rules1" || data.state.screen_view === "rules2") && (
               <RulesView game={data.state.screen_view} step={data.state.rules_step ?? 0} />
             )}
+            {data.state.screen_view === "game1" && (
+              <DanceStage playing={musicPlaying} round={data.state.game_round ?? 1} />
+            )}
+            {data.state.screen_view === "game2" && <TimerStage state={data.state} />}
             {data.state.screen_view === "leaderboard" && <Leaderboard />}
             {data.state.screen_view === "tree" && <TreeView />}
           </motion.div>
@@ -66,6 +74,18 @@ export function ScreenApp() {
       {data?.state.screen_view !== "tree" && <SoundToggle />}
     </div>
   );
+}
+
+/**
+ * Is the /admin music playing? The admin window tells us instantly over BroadcastChannel (same browser);
+ * game_state.music_playing is the slower fallback. Whichever changed last wins.
+ */
+function useMusicPlaying(state: GameState | undefined): boolean {
+  const [local, setLocal] = useState<{ playing: boolean; at: number } | null>(null);
+  useEffect(() => onStage((m) => m.type === "music" && setLocal({ playing: m.playing, at: m.at })), []);
+  const dbAt = state?.music_at ? Date.parse(state.music_at) : 0;
+  if (local && local.at >= dbAt) return local.playing;
+  return state?.music_playing ?? false;
 }
 
 /** Browsers block audio until a click, so sound starts OFF and Ford clicks once to enable. */

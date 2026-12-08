@@ -1,8 +1,8 @@
 export type Room = "A" | "B" | "C" | "D" | "E" | "F";
 export const ROOMS: Room[] = ["A", "B", "C", "D", "E", "F"];
 
-export type ScreenView = "join" | "teams" | "rules1" | "rules2" | "leaderboard" | "tree";
-export const SCREEN_VIEWS: ScreenView[] = ["join", "teams", "rules1", "rules2", "leaderboard", "tree"];
+export type ScreenView = "join" | "teams" | "rules1" | "game1" | "rules2" | "game2" | "leaderboard" | "tree";
+export const SCREEN_VIEWS: ScreenView[] = ["join", "teams", "rules1", "game1", "rules2", "game2", "leaderboard", "tree"];
 
 export type Team = {
   id: number;
@@ -19,6 +19,15 @@ export type GameState = {
   screen_view: ScreenView;
   /** Which step of the rules explainer the stage screen shows (rules1 / rules2 views). */
   rules_step: number;
+  /** Music in the /admin window is playing (fallback for the game1 dance view). */
+  music_playing: boolean;
+  music_at: string;
+  /** Round shown on the game1 / game2 views. */
+  game_round: number;
+  /** Countdown: running while timer_ends_at is set; paused/not started → timer_left_ms. */
+  timer_ends_at: string | null;
+  timer_left_ms: number;
+  timer_total_ms: number;
   updated_at: string;
 };
 
