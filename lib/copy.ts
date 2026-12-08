@@ -146,6 +146,20 @@ export const copy = {
     },
   },
 
+  // ---- จอเวที: เครดิตตอนจบ (screen_view = credits) ----
+  credits: {
+    title: "{東川|ひがしかわ} クリスマス パーティー",
+    date: "2026.12.25",
+    place: "{講堂|こうどう} せんとぴゅあⅠ",
+    everyone: "さんかした みんな",
+    people: (n: number) => `${n}{人|にん}`,
+    noTeam: "みんな",
+    thanks: "ありがとう！",
+    merry: "Merry Christmas!",
+    merryJa: "メリークリスマス！",
+    seeYou: "また あおうね！",
+  },
+
   // ---- จอเวทีระหว่างเล่นเกม (screen_view = game1 / game2) ----
   stage: {
     game1: {
@@ -190,11 +204,14 @@ const adminTh = {
     game2: "เกม 2: จับเวลา",
     leaderboard: "คะแนน",
     tree: "ต้นไม้ 3D",
+    credits: "เครดิตตอนจบ",
   },
   rulesStep: (n: number, total: number) => `ขั้นที่ ${n}/${total} (กดเลือกขั้นได้)`,
   prev: "◀ ก่อนหน้า",
   next: "ถัดไป ▶",
   round: "รอบ",
+  creditsReplay: "↺ เล่นเครดิตใหม่ตั้งแต่ต้น",
+  creditsHelp: "รายชื่อทุกคนเลื่อนขึ้นพร้อมรูปที่ผ่านการตรวจ แล้วจบด้วยกำแพงรูป + メリークリスマス · เปิดเพลงช่อง \"ปิดงาน\" คู่กันได้",
   game1Help:
     "ภาพบนจอเวทีเต้นเมื่อเพลงเล่น และหยุดนิ่งทันทีเมื่อกด ⏸ หยุด ที่แถบเพลงด้านล่าง · เล่นเพลงจากช่อง \"เกม 1\" ในส่วนเพลง",
   game1Live: (on: boolean): string => (on ? "● เพลงกำลังเล่น → จอเวทีกำลังเต้น" : "■ เพลงหยุด → จอเวทีหยุดนิ่ง"),
@@ -316,11 +333,14 @@ const adminEn: AdminCopy = {
     game2: "Game 2: timer",
     leaderboard: "Scores",
     tree: "3D tree",
+    credits: "End credits",
   },
   rulesStep: (n: number, total: number) => `Step ${n}/${total} (click a step to jump)`,
   prev: "◀ Back",
   next: "Next ▶",
   round: "Round",
+  creditsReplay: "↺ Replay credits from the start",
+  creditsHelp: "Everyone's names roll up with the approved photos, ending on a photo wall + Merry Christmas · pair it with a \"Closing\" song",
   game1Help:
     "The stage screen dances while music plays and freezes the moment you press ⏸ Stop in the music bar below · play songs from the \"Game 1\" slot",
   game1Live: (on: boolean): string => (on ? "● Music playing → screen is dancing" : "■ Music stopped → screen frozen"),
@@ -440,11 +460,14 @@ const adminJa: AdminCopy = {
     game2: "ゲーム2: タイマー",
     leaderboard: "スコア",
     tree: "3Dツリー",
+    credits: "エンドロール",
   },
   rulesStep: (n: number, total: number) => `ステップ ${n}/${total}（クリックで移動）`,
   prev: "◀ 前へ",
   next: "次へ ▶",
   round: "ラウンド",
+  creditsReplay: "↺ エンドロールを最初から",
+  creditsHelp: "全員の名前と承認済みの写真が流れ、最後は写真ウォール＋メリークリスマス · 「閉会」の曲と一緒にどうぞ",
   game1Help:
     "音楽が流れている間はステージ画面のキャラが踊り、下の音楽バーで ⏸ 停止 を押すとすぐに止まります · 「ゲーム1」の曲を再生してください",
   game1Live: (on: boolean): string => (on ? "● 再生中 → 画面はダンス中" : "■ 停止中 → 画面はストップ"),

@@ -1,8 +1,8 @@
 export type Room = "A" | "B" | "C" | "D" | "E" | "F";
 export const ROOMS: Room[] = ["A", "B", "C", "D", "E", "F"];
 
-export type ScreenView = "join" | "teams" | "rules1" | "game1" | "rules2" | "game2" | "leaderboard" | "tree";
-export const SCREEN_VIEWS: ScreenView[] = ["join", "teams", "rules1", "game1", "rules2", "game2", "leaderboard", "tree"];
+export type ScreenView = "join" | "teams" | "rules1" | "game1" | "rules2" | "game2" | "leaderboard" | "tree" | "credits";
+export const SCREEN_VIEWS: ScreenView[] = ["join", "teams", "rules1", "game1", "rules2", "game2", "leaderboard", "tree", "credits"];
 
 export type Team = {
   id: number;

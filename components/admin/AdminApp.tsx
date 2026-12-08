@@ -95,7 +95,7 @@ export function AdminApp() {
                   key={v}
                   onClick={() =>
                     patchState(
-                      v.startsWith("rules")
+                      v.startsWith("rules") || v === "credits"
                         ? { screen_view: v, rules_step: 0 }
                         : v === "game2" && (state.game_round ?? 1) > 2 // game 2 has only rounds 1–2
                           ? { screen_view: v, game_round: 1 }
@@ -117,6 +117,17 @@ export function AdminApp() {
             )}
             {state.screen_view === "game1" && (
               <Game1Control round={state.game_round ?? 1} onRound={(n) => patchState({ game_round: n })} live={live} />
+            )}
+            {state.screen_view === "credits" && (
+              <div className="mt-3 flex flex-col gap-2 rounded-lg border border-orange-500/60 p-3">
+                <button
+                  onClick={() => patchState({ rules_step: ((state.rules_step ?? 0) + 1) % 30 })}
+                  className={`${btn} w-fit bg-orange-600 px-6 py-3`}
+                >
+                  {t.creditsReplay}
+                </button>
+                <p className="text-sm text-zinc-400">{t.creditsHelp}</p>
+              </div>
             )}
             {state.screen_view === "game2" && (
               <TimerControl state={state} onRound={(n) => patchState({ game_round: n })} onTimer={timer} />

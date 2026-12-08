@@ -62,7 +62,7 @@ teams        id (1-4), key ('spade'|'heart'|'diamond'|'club'), symbol, name_ja, 
 players      id uuid, name, room ('A'..'F'), pin_hash, token_hash, team_id null,
              created_at, last_seen_at
 game_state   singleton: teams_revealed bool, box_open bool, photo_open bool,
-             screen_view ('join'|'teams'|'rules1'|'game1'|'rules2'|'game2'|'leaderboard'|'tree'),
+             screen_view ('join'|'teams'|'rules1'|'game1'|'rules2'|'game2'|'leaderboard'|'tree'|'credits'),
              rules_step smallint, game_round smallint, music_playing bool, music_at,
              timer_ends_at null, timer_left_ms, timer_total_ms, updated_at
 score_events id, team_id, points int, kind ('admin'|'box'|'photo'), label,
@@ -161,6 +161,11 @@ music_tracks id, slot ('opening'|'show1'|'game1'|'break'|'game2'|'show2'|'closin
 **`game2`** (ระหว่างเล่น ジェスチャー天才)
 - ตัวจับเวลาถอยหลังตัวใหญ่ (`timer_*`, ควบคุมผ่าน `/api/admin/timer`) + รอบ 1/2
 - เสียงติ๊ก 5 วิสุดท้ายและเสียงออดตอนหมดเวลา เล่นจากหน้าต่าง `/admin`
+
+**`credits`** (เครดิตตอนจบ)
+- รายชื่อทุกคนแยกทีมเลื่อนขึ้น + รูปที่ approved เป็นโพลารอยด์ซ้าย-ขวา (สูงสุด 40 รูป ใช้รูปเต็ม) หิมะ + ไฟประดับ
+- จบด้วยกำแพงรูปเต็มจอ (สูงสุด 240 รูป, thumbnail) + Merry Christmas
+- ปุ่ม "เล่นใหม่" ใน `/admin` เปลี่ยน `rules_step` (ใช้เป็นตัวนับ) → จอเริ่มใหม่ตั้งแต่ต้น
 
 ### `/admin` — Ford ใช้บน Mac เครื่องเดียวกับจอเวที (คนละหน้าต่าง)
 **เพลง**

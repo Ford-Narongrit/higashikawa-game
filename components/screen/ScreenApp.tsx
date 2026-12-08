@@ -11,6 +11,7 @@ import { useLiveRefresh } from "@/lib/useLiveRefresh";
 import { Leaderboard } from "./Leaderboard";
 import { onStage } from "@/lib/stage-channel";
 import { RulesView } from "./rules/RulesView";
+import { CreditsView } from "./credits/CreditsView";
 import { DanceStage } from "./stage/DanceStage";
 import { TimerStage } from "./stage/TimerStage";
 
@@ -38,7 +39,7 @@ export function ScreenApp() {
   return (
     <div
       className={`fixed inset-0 overflow-hidden bg-[#07070c] text-white select-none ${
-        data?.state.screen_view === "tree" ? "cursor-none" : ""
+        data?.state.screen_view === "tree" || data?.state.screen_view === "credits" ? "cursor-none" : ""
       }`}
       onDoubleClick={() =>
         document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
@@ -67,11 +68,15 @@ export function ScreenApp() {
             {data.state.screen_view === "game2" && <TimerStage state={data.state} />}
             {data.state.screen_view === "leaderboard" && <Leaderboard />}
             {data.state.screen_view === "tree" && <TreeView />}
+            {/* rules_step doubles as a replay counter: Ford's "replay" button changes it → restart */}
+            {data.state.screen_view === "credits" && (
+              <CreditsView key={data.state.rules_step} players={data.players} />
+            )}
           </motion.div>
         </AnimatePresence>
       )}
       {/* The tree is the group-photo backdrop: no UI and no cursor on top of it. */}
-      {data?.state.screen_view !== "tree" && <SoundToggle />}
+      {data?.state.screen_view !== "tree" && data?.state.screen_view !== "credits" && <SoundToggle />}
     </div>
   );
 }
