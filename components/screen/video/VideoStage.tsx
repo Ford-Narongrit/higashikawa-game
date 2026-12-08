@@ -1,6 +1,7 @@
 "use client";
 // จอเวทีโหมด 'video': เล่นวิดีโอเต็มจอตามคำสั่งจาก /admin (เล่น/หยุด/เริ่มใหม่)
 import { useEffect, useRef, useState } from "react";
+import { onStage } from "@/lib/stage-channel";
 import type { GameState } from "@/lib/types";
 
 /** Where the video should be right now, in seconds. */
@@ -12,6 +13,23 @@ function targetSeconds(s: GameState): number {
 export function VideoStage({ state, src }: { state: GameState; src: string | undefined }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [blocked, setBlocked] = useState(false);
+
+  // Instant commands from /admin (same browser). The server state arriving ~1 s later agrees with them.
+  useEffect(
+    () =>
+      onStage((m) => {
+        const v = ref.current;
+        if (m.type !== "video" || !v) return;
+        if (m.action === "pause") v.pause();
+        if (m.action === "stop") {
+          v.pause();
+          v.currentTime = 0;
+        }
+        if (m.action === "restart") v.currentTime = 0;
+        if (m.action === "resume" || m.action === "restart") void v.play().catch(() => setBlocked(true));
+      }),
+    [],
+  );
 
   useEffect(() => {
     const v = ref.current;
@@ -29,7 +47,8 @@ export function VideoStage({ state, src }: { state: GameState; src: string | und
         }
       } else {
         v.pause();
-        if (Math.abs(v.currentTime - want) > 0.25) v.currentTime = want;
+        // the server's pause position is a little later than the instant pause above — don't jump for that
+        if (state.video_state === "stopped" ? v.currentTime > 0.05 : Math.abs(v.currentTime - want) > 1.5) v.currentTime = want;
       }
     };
     if (v.readyState >= 1) apply();

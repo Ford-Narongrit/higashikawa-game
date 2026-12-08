@@ -8,7 +8,9 @@ import type { GameState } from "./types";
 export type StageMessage =
   | { type: "music"; playing: boolean; at: number }
   /** A fresh game_state from the server, so /screen reacts at once instead of waiting for realtime/polling. */
-  | { type: "state"; state: GameState };
+  | { type: "state"; state: GameState }
+  /** Sent the moment Ford presses a video button, before the server answers (~1 s), so the stage reacts at once. */
+  | { type: "video"; action: "pause" | "resume" | "restart" | "stop" };
 
 const NAME = "higashikawa-stage";
 

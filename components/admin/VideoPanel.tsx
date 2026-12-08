@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAdminCopy } from "@/lib/admin-lang";
 import { pause as pauseMusic } from "@/lib/music-player";
+import { postStage } from "@/lib/stage-channel";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { VIDEO_SLOTS, type GameState, type StageVideo, type VideoSlot } from "@/lib/types";
 import { api, btn, card } from "./api";
@@ -65,6 +66,7 @@ export function VideoPanel({
   async function control(action: Action, id?: string) {
     try {
       if (action === "play" || action === "resume" || action === "restart") pauseMusic(); // one soundtrack at a time
+      if (action !== "play") postStage({ type: "video", action }); // the stage reacts now; the server state follows
       onState(await api<GameState>("/api/admin/videos/control", "POST", { action, id }));
     } catch (e) {
       onError(String(e));
