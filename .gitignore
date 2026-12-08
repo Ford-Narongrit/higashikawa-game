@@ -42,3 +42,6 @@ next-env.d.ts
 
 !.env.example
 .DS_Store
+
+# MV: song + lyrics (copyrighted) and renders stay local
+tools/mv/private/
