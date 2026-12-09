@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { useAdminCopy } from "@/lib/admin-lang";
 
@@ -32,7 +32,7 @@ const DECK = 52;
 const GREY = "#757777";
 const RED = "#c2414e";
 
-type Card = { code: string; svg: string; suit: number; rank: number; deck: number };
+type Card = { code: string; url: string; suit: number; rank: number; deck: number };
 
 export default function PrintBoxes() {
   const t = useAdminCopy();
@@ -51,7 +51,7 @@ export default function PrintBoxes() {
       await Promise.all(
         list.map(async (r, i) => ({
           code: r.code,
-          svg: await QRCode.toString(`${base}/box/${r.code}`, { type: "svg", margin: 0, errorCorrectionLevel: "M" }),
+          url: `${base}/box/${r.code}`,
           suit: Math.floor((i % DECK) / 13),
           rank: i % 13,
           deck: Math.floor(i / DECK) + 1,
@@ -120,19 +120,104 @@ export default function PrintBoxes() {
   );
 }
 
-function SuitIcon({ suit, className }: { suit: number; className?: string }) {
+/** Blank modules kept around the real QR inside the decorative pattern (scanners need a quiet zone). */
+const QUIET = 2;
+const fitCache = new Map<string, { x: number; y: number; s: number }>();
+
+/**
+ * Biggest square (plus its quiet zone) that fits inside the suit shape, in the shape's 100×100 units.
+ * Measured with the browser's own point-in-path test, so it follows the real outline.
+ */
+function fitSquare(suit: number, modules: number) {
+  const key = `${suit}:${modules}`;
+  const hit = fitCache.get(key);
+  if (hit) return hit;
+  const ctx = document.createElement("canvas").getContext("2d")!;
+  const path = new Path2D(SUIT_PATHS[suit]);
+  const inside = (x: number, y: number) => ctx.isPointInPath(path, x, y);
+  let best = { x: 30, y: 30, s: 40 };
+  search: for (let s = 70; s >= 20; s -= 0.5) {
+    const m = (s / modules) * QUIET + 2.5; // quiet zone + room for the outline stroke
+    for (let cy = 15; cy <= 85; cy += 0.5) {
+      const x0 = 50 - s / 2 - m, x1 = 50 + s / 2 + m, y0 = cy - s / 2 - m, y1 = cy + s / 2 + m;
+      let ok = true;
+      for (let k = 0; k <= 20 && ok; k++) {
+        const f = k / 20;
+        ok = inside(x0 + (x1 - x0) * f, y0) && inside(x0 + (x1 - x0) * f, y1) && inside(x0, y0 + (y1 - y0) * f) && inside(x1, y0 + (y1 - y0) * f);
+      }
+      if (ok) {
+        best = { x: 50 - s / 2, y: cy - s / 2, s };
+        break search;
+      }
+    }
+  }
+  fitCache.set(key, best);
+  return best;
+}
+
+/** Small stable hash so each card's decorative pattern differs but never changes between prints. */
+function seedOf(text: string) {
+  let h = 2166136261;
+  for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return h >>> 0;
+}
+
+/**
+ * The suit drawn as a QR: the real code sits in the widest part of the shape and the rest of the shape
+ * is filled with decorative squares on the same grid, clipped to the outline (like a checkered suit).
+ */
+/** Square cells of the suit pattern: the real QR plus decorative modules on the same grid. */
+function suitCells(suit: number, url: string, code: string): string {
+  const qr = QRCode.create(url, { errorCorrectionLevel: "M" });
+  const n = qr.modules.size;
+  const box = fitSquare(suit, n);
+  const m = box.s / n;
+  const cells: string[] = [];
+  const cell = (r: number, c: number) => cells.push(`M${box.x + c * m} ${box.y + r * m}h${m}v${m}h${-m}Z`);
+  // real QR modules
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.modules.get(r, c)) cell(r, c);
+  // decorative modules everywhere else inside the shape (outside the quiet zone)
+  let seed = seedOf(code);
+  const rand = () => {
+    seed = (Math.imul(seed ^ (seed >>> 15), 2246822507) ^ Math.imul(seed ^ (seed >>> 13), 3266489909)) >>> 0;
+    return seed / 4294967296;
+  };
+  const c0 = -Math.ceil(box.x / m), c1 = Math.ceil((100 - box.x) / m);
+  const r0 = -Math.ceil(box.y / m), r1 = Math.ceil((100 - box.y) / m);
+  for (let r = r0; r < r1; r++)
+    for (let c = c0; c < c1; c++) {
+      if (r >= -QUIET && r < n + QUIET && c >= -QUIET && c < n + QUIET) continue;
+      if (rand() < 0.5) cell(r, c);
+    }
+  return cells.join("");
+}
+
+/**
+ * The suit drawn as a QR: the real code sits in the widest part of the shape and the rest of the shape
+ * is filled with decorative squares on the same grid, clipped to the outline (like a checkered suit).
+ */
+function SuitQR({ suit, url, code, ink }: { suit: number; url: string; code: string; ink: string }) {
+  const cells = useMemo(() => suitCells(suit, url, code), [suit, url, code]);
+  const clip = `clip-${code}`;
   return (
-    <svg viewBox="0 0 100 100" className={className}>
+    <svg viewBox="-4 -4 108 108" className="h-full w-full">
+      <defs>
+        <clipPath id={clip}>
+          <path d={SUIT_PATHS[suit]} />
+        </clipPath>
+      </defs>
       <path d={SUIT_PATHS[suit]} fill="white" />
+      <path d={cells} fill={ink} clipPath={`url(#${clip})`} shapeRendering="crispEdges" />
+      <path d={SUIT_PATHS[suit]} fill="none" stroke={ink} strokeWidth={3.2} strokeLinejoin="round" />
     </svg>
   );
 }
 
-/** Minimal card: big white serif rank in two corners, big suit in the middle, QR on a white tile bottom-left. */
+/** Card: big white serif rank in two corners and the suit in the middle, drawn as the card's QR code. */
 function PokerCard({ card }: { card: Card }) {
   const rank = RANKS[card.rank];
   const bg = SUITS[card.suit].red ? RED : GREY;
-  const rankSize = rank === "10" ? "text-[44pt] tracking-[-0.06em]" : "text-[56pt]";
+  const rankSize = rank === "10" ? "text-[34pt] tracking-[-0.06em]" : "text-[42pt]";
   // Times-style serif with lining figures (no dropping 3/4/5/7/9), like the reference card
   const rankFont = { fontFamily: '"Times New Roman", Times, serif', fontVariantNumeric: "lining-nums" } as const;
   return (
@@ -142,20 +227,20 @@ function PokerCard({ card }: { card: Card }) {
         className="relative h-full w-full overflow-hidden rounded-[4mm] [print-color-adjust:exact] [-webkit-print-color-adjust:exact]"
         style={{ background: bg }}
       >
-        <span className={`absolute left-[3.5mm] top-[1mm] leading-none text-white ${rankSize}`} style={rankFont}>
+        <span className={`absolute left-[3mm] top-[1mm] leading-none text-white ${rankSize}`} style={rankFont}>
           {rank}
         </span>
-        <span className={`absolute bottom-[1mm] right-[3.5mm] rotate-180 leading-none text-white ${rankSize}`} style={rankFont}>
+        <span className={`absolute bottom-[1mm] right-[3mm] rotate-180 leading-none text-white ${rankSize}`} style={rankFont}>
           {rank}
         </span>
-        <SuitIcon suit={card.suit} className="absolute left-1/2 top-[21mm] h-[29mm] w-[29mm] -translate-x-1/2" />
         {card.deck > 1 && <span className="absolute right-[3mm] top-[3mm] text-[6pt] text-white/70">#{card.deck}</span>}
 
-        {/* the QR needs dark-on-white with a margin to scan, so it sits on its own white tile */}
-        <div className="absolute bottom-[3.5mm] left-[3.5mm] flex flex-col items-center rounded-[2mm] bg-white px-[1.8mm] pb-[1mm] pt-[1.8mm]">
-          <div className="h-[22mm] w-[22mm] [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: card.svg }} />
-          <p className="mt-[0.8mm] font-mono text-[9.5pt] font-black leading-none tracking-[0.08em] text-zinc-800">{card.code}</p>
+        <div className="absolute left-1/2 top-[15mm] h-[52mm] w-[52mm] -translate-x-1/2">
+          <SuitQR suit={card.suit} url={card.url} code={card.code} ink="#1c1830" />
         </div>
+        <p className="absolute left-1/2 top-[68mm] -translate-x-1/2 rounded-[1mm] bg-white px-[1.5mm] py-[0.4mm] font-mono text-[10pt] font-black leading-none tracking-[0.1em] text-zinc-900">
+          {card.code}
+        </p>
       </div>
     </div>
   );
