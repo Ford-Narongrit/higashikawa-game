@@ -329,7 +329,10 @@ const adminTh = {
   resetHelp:
     "ลบผู้เล่น คะแนน รหัสกล่อง และรูปทั้งหมด (รวมไฟล์ใน Storage) แล้วกลับไปก่อนเปิดเผยทีม · เก็บตั้งค่ารางวัล/รูปไว้ · พิมพ์ RESET เพื่อยืนยัน",
   resetButton: "ลบทั้งหมด",
-  printCount: (n: number) => `${n} รหัส · 12 ใบต่อหน้า A4`,
+  printCount: (n: number) => `${n} รหัส = ไพ่ ${n} ใบ · ขนาดไพ่โป๊กเกอร์ 63×88 มม. · 9 ใบต่อหน้า A4 (ตั้งพิมพ์ "ขนาดจริง 100%")`,
+  deckShort: (n: number) => `ยังไม่ครบสำรับ: ไพ่สำรับหนึ่งมี 52 ใบ ตอนนี้มี ${n} รหัส`,
+  deckOver: (n: number) => `${n} ใบ = เกิน 52 ใบ รหัสที่เกินจะเป็นสำรับที่ 2`,
+  makeFullDeck: (k: number) => `สร้างรหัสเพิ่ม ${k} อันให้ครบ 52 ใบ`,
 };
 
 export type AdminCopy = typeof adminTh;
@@ -476,7 +479,10 @@ const adminEn: AdminCopy = {
   resetHelp:
     "Deletes all players, scores, box codes and photos (including Storage files) and goes back to before the team reveal · Prize/photo settings are kept · Type RESET to confirm",
   resetButton: "Delete everything",
-  printCount: (n: number) => `${n} codes · 12 per A4 page`,
+  printCount: (n: number) => `${n} codes = ${n} cards · poker size 63×88 mm · 9 per A4 page (print at "Actual size 100%")`,
+  deckShort: (n: number) => `Not a full deck yet: a deck has 52 cards, there are ${n} codes`,
+  deckOver: (n: number) => `${n} cards = more than 52; the extra codes become a second deck`,
+  makeFullDeck: (k: number) => `Create ${k} more codes to make 52`,
 };
 
 const adminJa: AdminCopy = {
@@ -621,7 +627,10 @@ const adminJa: AdminCopy = {
   resetHelp:
     "参加者・スコア・コード・写真（Storage のファイルを含む）をすべて削除し、チーム発表前に戻します · 賞品/写真の設定は残ります · 確認のため RESET と入力してください",
   resetButton: "すべて削除",
-  printCount: (n: number) => `${n} コード · A4 1枚に 12 枚`,
+  printCount: (n: number) => `${n} コード = カード ${n} 枚 · ポーカーサイズ 63×88 mm · A4 1枚に 9 枚（「実際のサイズ 100%」で印刷）`,
+  deckShort: (n: number) => `まだ1デッキに足りません：1デッキ52枚、今は ${n} コード`,
+  deckOver: (n: number) => `${n} 枚 = 52枚を超えた分は2デッキ目になります`,
+  makeFullDeck: (k: number) => `あと ${k} コード作って52枚にする`,
 };
 
 export const ADMIN_LANGS = [
