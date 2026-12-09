@@ -65,6 +65,7 @@ game_state   singleton: teams_revealed bool, box_open bool, photo_open bool,
              screen_view ('join'|'teams'|'rules1'|'game1'|'rules2'|'game2'|'leaderboard'|'tree'|'credits'|'finale'|'video'),
              rules_step smallint, game_round smallint, music_playing bool, music_at,
              timer_ends_at null, timer_left_ms, timer_total_ms,
+             break_on, break_ends_at, break_left_ms, break_total_ms,
              video_id null, video_state ('stopped'|'playing'|'paused'), video_started_at, video_pos_ms, updated_at
 score_events id, team_id, points int, kind ('admin'|'box'|'photo'), label,
              player_id null, photo_id null unique, box_code_id null unique,
@@ -145,6 +146,8 @@ stage_videos id, slot ('show1'|'show2'|'other'), title, path (bucket private 'vi
   - `admin`: แถบพุ่งขึ้น + label เช่น 「ゲーム1 1位 +300」
 - **เข้าคิวแอนิเมชัน** ห้ามแสดงซ้อนกัน ถ้าคิวยาว ให้รวม event ประเภทเดียวกันของทีมเดียวกัน เช่น 「♠ しゃしん ×6 +30」
 - เสียงเอฟเฟกต์ เปิด/ปิดได้ (ต้องคลิกครั้งแรกก่อนถึงจะเล่นเสียงได้)
+- ธีม Alice in Wonderland × Christmas (Ford เลือก 2026-12-09): แท่งคะแนนเป็นกองไพ่ มีทหารไพ่ (ออกแบบเอง) ยืนถือธงทีมบนยอด ที่ 1 สวมมงกุฎ · ไฟประดับ หิมะ พื้นหมากรุก (`components/screen/leaderboard/Wonderland.tsx`)
+- **ตัวจับเวลาพัก (きゅうけい)** แยกจากเกม 2 (`break_*` ใน game_state, `/api/admin/timer { timer: 'break' }`) Ford เปิด/ปิดและตั้งเวลาจาก `/admin` เมื่อเปิด → นาฬิกาพกเต็มจอ + คะแนน 4 ทีมเป็นแถบล่าง · นาทีสุดท้ายกระต่ายขาววิ่งรอบนาฬิกา · หมดเวลา → ออด (จาก `/admin`) + 「はじまるよ！」 ค้างจนกดซ่อน · ดูตัวอย่างที่ `/screen/leaderboard-test`
 
 **`tree`**
 - ต้นคริสต์มาส 3D หมุนช้าๆ มีรูปที่ approved แปะเป็นการ์ด/ลูกบอลประดับ ใช้ thumbnail

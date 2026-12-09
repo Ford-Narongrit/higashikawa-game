@@ -30,6 +30,11 @@ export type GameState = {
   timer_ends_at: string | null;
   timer_left_ms: number;
   timer_total_ms: number;
+  /** Break countdown on the leaderboard (きゅうけい), separate from the game timer. */
+  break_on: boolean;
+  break_ends_at: string | null;
+  break_left_ms: number;
+  break_total_ms: number;
   /** Stage video: playing → position = now − video_started_at; paused/stopped → video_pos_ms. */
   video_id: string | null;
   video_state: VideoState;

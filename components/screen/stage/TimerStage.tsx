@@ -9,7 +9,12 @@ import type { GameState } from "@/lib/types";
 const s2 = copy.stage.game2;
 const g2 = copy.rules.game2;
 
-type TimerFields = Pick<GameState, "timer_ends_at" | "timer_left_ms" | "timer_total_ms">;
+export type TimerFields = Pick<GameState, "timer_ends_at" | "timer_left_ms" | "timer_total_ms">;
+
+/** The break clock (きゅうけい) in the same shape as the game timer, so the same hooks/controls work. */
+export function breakFields(s: GameState): TimerFields {
+  return { timer_ends_at: s.break_ends_at, timer_left_ms: s.break_left_ms, timer_total_ms: s.break_total_ms };
+}
 
 /** Milliseconds left, ticking locally while the timer runs. */
 export function useTimerLeft(t: TimerFields): number {

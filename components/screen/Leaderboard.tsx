@@ -5,7 +5,9 @@ import { copy } from "@/lib/copy";
 import { playSound } from "@/lib/sound";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { TEAMS, teamById } from "@/lib/teams";
-import type { ScoreEvent, ScoreKind } from "@/lib/types";
+import type { GameState, ScoreEvent, ScoreKind } from "@/lib/types";
+import { breakFields, formatTime, useTimerLeft } from "./stage/TimerStage";
+import { CardSoldier, GOLD, PocketWatch, WhiteRabbit, WonderlandBackdrop } from "./leaderboard/Wonderland";
 import { useLiveRefresh } from "@/lib/useLiveRefresh";
 
 /** One animation on screen; several same-kind events for one team may be merged. */
@@ -66,7 +68,7 @@ function totalsUpTo(events: ScoreEvent[], maxId: number): Record<number, number>
  * the bar as their animation plays. When the queue is idle the bars snap to the settled totals
  * (this is also how voids show up).
  */
-export function Leaderboard() {
+export function Leaderboard({ state }: { state?: GameState }) {
   const [displayed, setDisplayed] = useState<Record<number, number>>(EMPTY);
   const [current, setCurrent] = useState<QueueItem | null>(null);
   const queue = useRef<QueueItem[]>([]);
@@ -157,43 +159,201 @@ export function Leaderboard() {
   const values = TEAMS.map((t) => displayed[t.id] ?? 0);
   const max = Math.max(100, ...values);
   const ranks = values.map((v) => values.filter((o) => o > v).length + 1);
+  const top = Math.max(...values);
+  const breakOn = state?.break_on ?? false;
 
   return (
-    <div className="relative flex h-full flex-col px-[4vw] pb-[4vh] pt-[3vh]">
-      <h1 className="text-center text-[3vw] font-black tracking-widest">{copy.screen.leaderboard}</h1>
-      <div className="grid flex-1 grid-cols-4 items-end gap-[3vw]">
-        {TEAMS.map((team, i) => {
-          const value = values[i];
-          const active = current?.team_id === team.id;
-          return (
-            <div key={team.id} className="flex h-full flex-col items-center justify-end">
-              <motion.span
-                key={value}
-                initial={{ scale: active ? 1.4 : 1 }}
-                animate={{ scale: 1 }}
-                className="mb-[1vh] text-[4.5vw] font-black tabular-nums"
-              >
-                {value}
-              </motion.span>
-              <motion.div
-                className="w-full rounded-t-[1vw]"
-                style={{ background: team.color, boxShadow: active ? `0 0 4vw ${team.color}` : "none" }}
-                animate={{ height: `${Math.max(2, (Math.max(0, value) / max) * 58)}vh` }}
-                transition={{ type: "spring", stiffness: 60, damping: 14 }}
-              />
-              <div className="mt-[1.5vh] flex items-center gap-[0.8vw]">
-                <span className="text-[4vw] leading-none" style={{ color: team.color }}>
-                  {team.symbol}
-                </span>
-                <span className="text-[2vw] font-black">{team.name_ja}</span>
-                <span className="rounded-full bg-white/15 px-[0.8vw] text-[1.6vw] font-bold">{ranks[i]}位</span>
-              </div>
+    <div className="relative h-full overflow-hidden">
+      <WonderlandBackdrop floor={!breakOn} />
+      <AnimatePresence mode="wait">
+        {breakOn && state ? (
+          <motion.div key="break" className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <BreakView state={state} values={values} ranks={ranks} activeTeam={current?.team_id ?? null} />
+          </motion.div>
+        ) : (
+          <motion.div
+            key="board"
+            className="absolute inset-0 flex flex-col px-[4vw] pt-[6vh]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <Title />
+            <div className="grid min-h-0 flex-1 grid-cols-4 gap-[3vw]">
+              {TEAMS.map((team, i) => {
+                const value = values[i];
+                const active = current?.team_id === team.id;
+                const king = value === top && top > 0;
+                return (
+                  <div key={team.id} className="flex h-full flex-col items-center justify-end">
+                    <motion.span
+                      key={value}
+                      initial={{ scale: active ? 1.4 : 1 }}
+                      animate={{ scale: 1 }}
+                      className="text-[4.2vw] font-black leading-none tabular-nums"
+                      style={{ textShadow: `0 0.3vw 0 ${team.color}, 0 0 2vw ${team.color}99` }}
+                    >
+                      {value}
+                    </motion.span>
+                    <div className="relative z-10 -mb-[1.2vh] h-[16vh]">
+                      <CardSoldier key={active ? `a${current?.key}` : "idle"} team={team} cheer={active} king={king} />
+                    </div>
+                    <motion.div
+                      className="relative w-[78%] rounded-t-[0.8vw] border-x-[0.35vw] border-t-[0.35vw] border-white/90"
+                      style={{
+                        background: `repeating-linear-gradient(to top, ${team.color} 0 2.4vh, #ffffffd9 2.4vh 2.75vh)`,
+                        boxShadow: active ? `0 0 4vw ${team.color}` : `inset -0.8vw 0 0 #00000030`,
+                      }}
+                      animate={{ height: `${Math.max(2, (Math.max(0, value) / max) * 40)}vh` }}
+                      transition={{ type: "spring", stiffness: 60, damping: 14 }}
+                    />
+                    <div className="relative z-10 mb-[3vh] mt-[1.2vh] flex items-center gap-[0.8vw] rounded-full bg-[#fffdf6] px-[1.4vw] py-[0.6vh] text-[#2a1f3d] shadow-[0_0.5vh_0_#00000055]">
+                      <span className="text-[3vw] leading-none" style={{ color: team.color }}>
+                        {team.symbol}
+                      </span>
+                      <span className="text-[1.9vw] font-black">{team.name_ja}</span>
+                      <span
+                        className="rounded-full px-[0.8vw] text-[1.6vw] font-black text-white"
+                        style={{ background: ranks[i] === 1 ? "#d4a017" : "#6b5b8c" }}
+                      >
+                        {ranks[i]}位
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          );
-        })}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {current && (
+          <EventOverlay
+            key={current.key}
+            item={current}
+            thumb={current.photo_id ? thumbs[current.photo_id] : undefined}
+            targetTop={breakOn ? "86vh" : "70vh"}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/** 「とくてん」 sign in gold with the four suits. */
+function Title() {
+  return (
+    <h1 className="mb-[1vh] text-center text-[3.4vw] font-black tracking-[0.3em]">
+      <span className="mr-[1vw] text-[2.2vw] text-[#c4b5fd]">♠ ♥</span>
+      <span style={{ color: GOLD, textShadow: "0 0.25vw 0 #7a5404, 0 0 2vw #f5c54266" }}>{copy.screen.leaderboard}</span>
+      <span className="ml-[1vw] text-[2.2vw] text-[#fda4af]">♦ ♣</span>
+    </h1>
+  );
+}
+
+/** Full-screen break clock: the pocket watch in the middle, team scores in a strip at the bottom. */
+function BreakView({
+  state,
+  values,
+  ranks,
+  activeTeam,
+}: {
+  state: GameState;
+  values: number[];
+  ranks: number[];
+  activeTeam: number | null;
+}) {
+  const fields = breakFields(state);
+  const left = useTimerLeft(fields);
+  const total = Math.max(fields.timer_total_ms, 1000);
+  const running = fields.timer_ends_at !== null;
+  const done = left <= 0;
+  const urgent = !done && left <= 10_000;
+  const lastMinute = running && !done && left <= 60_000;
+  const b = copy.stage.break;
+  const sub = done ? b.endSub : lastMinute ? b.hurry : !running && left < total ? b.paused : null;
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center pt-[5vh]">
+        <motion.h1
+          className="text-[4vw] font-black tracking-[0.3em]"
+          style={{ color: GOLD, textShadow: "0 0.3vw 0 #7a5404, 0 0 2vw #f5c54266" }}
+          animate={done ? { scale: [1, 1.08, 1] } : { scale: 1 }}
+          transition={done ? { duration: 0.8, repeat: Infinity } : undefined}
+        >
+          {done ? b.end : `☕ ${b.title}`}
+        </motion.h1>
+
+        <div className="relative aspect-[440/490] h-[62vh]">
+          <PocketWatch frac={left / total} seconds={Math.ceil(left / 1000)} urgent={urgent || done} />
+          <div className="absolute inset-x-0 top-[55%] flex -translate-y-1/2 flex-col items-center">
+            <span className={`text-[1.8vw] font-black text-[#5b4320] ${done ? "invisible" : ""}`}>{b.left}</span>
+            <motion.span
+              className="font-black leading-none tabular-nums"
+              style={{ fontSize: "min(6vw, 10.5vh)", color: done || urgent ? "#dc2626" : "#2a1f3d" }}
+              animate={urgent && running ? { scale: [1, 1.1, 1] } : { scale: 1 }}
+              transition={urgent && running ? { duration: 1, repeat: Infinity } : undefined}
+            >
+              {formatTime(left)}
+            </motion.span>
+          </div>
+          {/* the White Rabbit runs round the watch in the last minute ("I'm late!") */}
+          {(lastMinute || done) && (
+            <motion.div
+              className="absolute left-1/2 top-[55%] h-0 w-0"
+              animate={{ rotate: 360 }}
+              transition={{ duration: done ? 3 : 5, repeat: Infinity, ease: "linear" }}
+            >
+              {/* counter-rotate so the rabbit stays upright as it circles */}
+              <motion.div
+                className="absolute h-[13vh] -translate-x-1/2 -translate-y-1/2"
+                style={{ top: "-35vh" }}
+                animate={{ rotate: -360 }}
+                transition={{ duration: done ? 3 : 5, repeat: Infinity, ease: "linear" }}
+              >
+                <WhiteRabbit />
+              </motion.div>
+            </motion.div>
+          )}
+        </div>
+
+        {sub && (
+          <motion.p
+            key={sub}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={`mt-[1vh] text-[2.6vw] font-black ${done ? "text-white" : "text-[#fde68a]"}`}
+          >
+            {sub}
+          </motion.p>
+        )}
       </div>
 
-      <AnimatePresence>{current && <EventOverlay key={current.key} item={current} thumb={current.photo_id ? thumbs[current.photo_id] : undefined} />}</AnimatePresence>
+      <div className="grid grid-cols-4 gap-[1.5vw] px-[4vw] pb-[3vh] pt-[1vh]">
+        {TEAMS.map((team, i) => (
+          <motion.div
+            key={team.id}
+            className="flex items-center justify-between rounded-[1.2vw] border-[0.3vw] bg-[#fffdf6] px-[1.5vw] py-[1vh] text-[#2a1f3d]"
+            style={{ borderColor: team.color, boxShadow: activeTeam === team.id ? `0 0 3vw ${team.color}` : "0 0.6vh 0 #00000055" }}
+            animate={activeTeam === team.id ? { scale: [1, 1.08, 1] } : { scale: 1 }}
+          >
+            <span className="flex items-center gap-[0.6vw]">
+              <span className="text-[3vw] leading-none" style={{ color: team.color }}>
+                {team.symbol}
+              </span>
+              <span
+                className="rounded-full px-[0.7vw] text-[1.4vw] font-black text-white"
+                style={{ background: ranks[i] === 1 ? "#d4a017" : "#6b5b8c" }}
+              >
+                {ranks[i]}位
+              </span>
+            </span>
+            <span className="text-[3.4vw] font-black tabular-nums">{values[i]}</span>
+          </motion.div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -202,7 +362,7 @@ function pointsText(points: number) {
   return points >= 0 ? `+${points}` : `${points}`;
 }
 
-function EventOverlay({ item, thumb }: { item: QueueItem; thumb?: string }) {
+function EventOverlay({ item, thumb, targetTop }: { item: QueueItem; thumb?: string; targetTop: string }) {
   const team = teamById(item.team_id)!;
   const teamIndex = TEAMS.findIndex((t) => t.id === team.id);
   const negative = item.points < 0;
@@ -236,7 +396,7 @@ function EventOverlay({ item, thumb }: { item: QueueItem; thumb?: string }) {
         <motion.div
           className="absolute w-[14vw] text-center text-[8vw]"
           initial={{ left: "43vw", top: "28vh", scale: 1.4, opacity: 1 }}
-          animate={{ left: `${4 + teamIndex * 23.75 + 10.4 - 7}vw`, top: "70vh", scale: 0.3, opacity: 0 }}
+          animate={{ left: `${4 + teamIndex * 23.75 + 10.4 - 7}vw`, top: targetTop, scale: 0.3, opacity: 0 }}
           transition={{ duration: 1.1, ease: "easeIn", delay: 0.5 }}
         >
           {thumb && item.count === 1 ? (

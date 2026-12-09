@@ -183,6 +183,15 @@ export const copy = {
         { icon: "⭕", text: "せいかい ＝ 1{点|てん}" },
       ],
     },
+    // ตัวจับเวลาพักบนหน้ากระดานคะแนน
+    break: {
+      title: "きゅうけい",
+      left: "あと",
+      paused: "ちょっと まってね",
+      end: "はじまるよ！",
+      endSub: "せきに もどってね",
+      hurry: "もうすぐ はじまるよ！",
+    },
   },
 } as const;
 
@@ -241,6 +250,11 @@ const adminTh = {
   minutes: (m: number) => `${m} นาที`,
   timerAdd: (m: number) => `${m > 0 ? "+" : "−"}${Math.abs(m)} นาที`,
   timerHelp: "เหลือ 5 วินาทีสุดท้ายจะมีเสียงติ๊ก และหมดเวลามีเสียงออด (ออกลำโพงจากหน้าต่างนี้)",
+  breakTimer: "ตัวจับเวลาพัก (きゅうけい)",
+  breakShow: "แสดงบนจอ",
+  breakHide: "ซ่อนจากจอ",
+  breakOtherView: "ยังเปิดอยู่ — จะแสดงเมื่อกลับไปหน้ากระดานคะแนน",
+  breakHelp: "เปิดแล้วหน้ากระดานคะแนนจะเป็นนาฬิกาพกเต็มจอ คะแนนทีมย้ายไปแถบล่าง · หมดเวลาขึ้น 「はじまるよ！」 ค้างไว้จนกดซ่อน · ซ่อน = หยุดเวลาด้วย",
 
   reveal: "เปิดเผยทีม",
   revealConfirm1: "แน่ใจไหม? จะแบ่งทีมทุกคนตอนนี้",
@@ -391,6 +405,11 @@ const adminEn: AdminCopy = {
   minutes: (m: number) => `${m} min`,
   timerAdd: (m: number) => `${m > 0 ? "+" : "−"}${Math.abs(m)} min`,
   timerHelp: "Ticks in the last 5 seconds and a buzzer at 0 (from this window's speakers)",
+  breakTimer: "Break timer (きゅうけい)",
+  breakShow: "Show on screen",
+  breakHide: "Hide from screen",
+  breakOtherView: "Still on — it shows when you go back to the leaderboard",
+  breakHelp: "When on, the leaderboard becomes a full-screen pocket watch with team scores in a bar below · at 0 it shows 「はじまるよ！」 until you hide it · hiding also pauses it",
 
   reveal: "Reveal teams",
   revealConfirm1: "Are you sure? Everyone will be split into teams now.",
@@ -539,6 +558,11 @@ const adminJa: AdminCopy = {
   minutes: (m: number) => `${m}分`,
   timerAdd: (m: number) => `${m > 0 ? "+" : "−"}${Math.abs(m)}分`,
   timerHelp: "残り5秒でカウント音、0秒でブザー（この画面のスピーカーから）",
+  breakTimer: "休憩タイマー（きゅうけい）",
+  breakShow: "画面に表示",
+  breakHide: "画面から隠す",
+  breakOtherView: "表示中 — 得点画面に戻ると出ます",
+  breakHelp: "表示すると得点画面が全画面の懐中時計になり、チーム得点は下の帯に · 0になると「はじまるよ！」を隠すまで表示 · 隠すと時間も止まります",
 
   reveal: "チーム発表",
   revealConfirm1: "本当によろしいですか？今すぐ全員をチームに分けます。",

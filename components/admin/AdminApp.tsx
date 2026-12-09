@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { setAdminLang, useAdminCopy, useAdminLang } from "@/lib/admin-lang";
 import { ADMIN_LANGS } from "@/lib/copy";
 import { TEAMS, teamById } from "@/lib/teams";
@@ -7,7 +7,7 @@ import { MENU_VIEWS, ROOMS, type AdminPlayer, type GameState, type Room } from "
 import { copy } from "@/lib/copy";
 import { useMusic } from "@/lib/music-player";
 import { enableSound, playSound } from "@/lib/sound";
-import { formatTime, useTimerLeft } from "@/components/screen/stage/TimerStage";
+import { breakFields, formatTime, useTimerLeft, type TimerFields } from "@/components/screen/stage/TimerStage";
 import { useLiveRefresh } from "@/lib/useLiveRefresh";
 import { api, btn, card } from "./api";
 import { BoxAdmin } from "./BoxAdmin";
@@ -58,9 +58,9 @@ export function AdminApp() {
     postStage({ type: "state", state: next });
   }
 
-  async function timer(action: "start" | "pause" | "reset" | "add", ms?: number) {
+  async function timer(which: "game" | "break", action: TimerAction, ms?: number) {
     try {
-      applyServerState(await api<GameState>("/api/admin/timer", "POST", { action, ms }));
+      applyServerState(await api<GameState>("/api/admin/timer", "POST", { timer: which, action, ms }));
     } catch (e) {
       setError(String(e));
     }
@@ -151,7 +151,12 @@ export function AdminApp() {
               </div>
             )}
             {state.screen_view === "game2" && (
-              <TimerControl state={state} onRound={(n) => patchState({ game_round: n })} onTimer={timer} />
+              <TimerControl fields={state} presets={[10, 5, 3, 1]} onTimer={(a, ms) => timer("game", a, ms)}>
+                <RoundButtons count={2} round={state.game_round ?? 1} onRound={(n) => patchState({ game_round: n })} />
+              </TimerControl>
+            )}
+            {(state.screen_view === "leaderboard" || state.break_on) && (
+              <BreakControl state={state} onTimer={(a, ms) => timer("break", a, ms)} />
             )}
           </section>
 
@@ -251,19 +256,23 @@ function Game1Control({ round, onRound, live }: { round: number; onRound: (n: nu
   );
 }
 
-/** Gesture game countdown. Beeps in the last 5 s and buzzes at 0 from this window. */
+type TimerAction = "start" | "pause" | "reset" | "add" | "show" | "hide";
+
+/** A countdown on the stage (game 2 or the break). Beeps in the last 5 s and buzzes at 0 from this window. */
 function TimerControl({
-  state,
-  onRound,
+  fields,
+  presets,
   onTimer,
+  children,
 }: {
-  state: GameState;
-  onRound: (n: number) => void;
-  onTimer: (action: "start" | "pause" | "reset" | "add", ms?: number) => void;
+  fields: TimerFields;
+  presets: number[];
+  onTimer: (action: TimerAction, ms?: number) => void;
+  children?: ReactNode;
 }) {
   const t = useAdminCopy();
-  const left = useTimerLeft(state);
-  const running = state.timer_ends_at !== null;
+  const left = useTimerLeft(fields);
+  const running = fields.timer_ends_at !== null;
   const secs = Math.ceil(left / 1000);
   const lastSecs = useRef(secs);
   useEffect(() => {
@@ -276,7 +285,7 @@ function TimerControl({
 
   return (
     <div className="mt-3 flex flex-col gap-3 rounded-lg border border-orange-500/60 p-3">
-      <RoundButtons count={2} round={state.game_round ?? 1} onRound={onRound} />
+      {children}
       <div className="flex flex-wrap items-center gap-3">
         <span className={`w-36 text-5xl font-black tabular-nums ${left <= 10_000 ? "text-red-400" : ""}`}>
           {formatTime(left)}
@@ -294,7 +303,7 @@ function TimerControl({
             }}
             className={`${btn} bg-green-600 px-6 py-4 text-lg`}
           >
-            {left < state.timer_total_ms ? t.timerResume : t.timerStart}
+            {left < fields.timer_total_ms ? t.timerResume : t.timerStart}
           </button>
         )}
         <button onClick={() => onTimer("add", -60_000)} className={`${btn} bg-zinc-800`}>
@@ -306,7 +315,7 @@ function TimerControl({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-zinc-400">{t.timerReset}</span>
-        {[10, 5, 3, 1].map((m) => (
+        {presets.map((m) => (
           <button key={m} onClick={() => onTimer("reset", m * 60_000)} className={`${btn} bg-zinc-800 py-2`}>
             {t.minutes(m)}
           </button>
@@ -314,6 +323,31 @@ function TimerControl({
       </div>
       <p className="text-sm text-zinc-400">{t.timerHelp}</p>
     </div>
+  );
+}
+
+/** Break clock (きゅうけい) over the leaderboard: on/off + the usual timer buttons. */
+function BreakControl({ state, onTimer }: { state: GameState; onTimer: (action: TimerAction, ms?: number) => void }) {
+  const t = useAdminCopy();
+  return (
+    <TimerControl fields={breakFields(state)} presets={[15, 10, 5, 3]} onTimer={onTimer}>
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="font-bold">☕ {t.breakTimer}</span>
+        <button
+          onClick={() => {
+            enableSound(true);
+            onTimer(state.break_on ? "hide" : "show");
+          }}
+          className={`${btn} px-5 py-3 ${state.break_on ? "bg-white text-black" : "bg-zinc-700"}`}
+        >
+          {state.break_on ? t.breakHide : t.breakShow}
+        </button>
+        {state.break_on && state.screen_view !== "leaderboard" && (
+          <span className="text-sm text-yellow-300">{t.breakOtherView}</span>
+        )}
+      </div>
+      <p className="text-sm text-zinc-400">{t.breakHelp}</p>
+    </TimerControl>
   );
 }
 

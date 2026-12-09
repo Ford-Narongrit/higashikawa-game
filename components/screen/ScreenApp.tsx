@@ -77,7 +77,7 @@ export function ScreenApp() {
               <DanceStage playing={musicPlaying} round={shown.state.game_round ?? 1} />
             )}
             {shown.state.screen_view === "game2" && <TimerStage state={shown.state} />}
-            {shown.state.screen_view === "leaderboard" && <Leaderboard />}
+            {shown.state.screen_view === "leaderboard" && <Leaderboard state={shown.state} />}
             {shown.state.screen_view === "tree" && <TreeView />}
             {/* rules_step doubles as a replay counter: Ford's "replay" button changes it → restart */}
             {shown.state.screen_view === "credits" && (
