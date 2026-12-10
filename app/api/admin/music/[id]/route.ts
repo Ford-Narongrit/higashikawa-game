@@ -61,9 +61,13 @@ export async function PATCH(request: Request, { params }: Params) {
 }
 
 /** DELETE → removes the row and its file. */
-export async function DELETE(_request: Request, { params }: Params) {
+export async function DELETE(request: Request, { params }: Params) {
   const denied = await requireAdmin();
   if (denied) return denied;
+  // media is protected: the admin UI only sends this after the lock is opened
+  if (new URL(request.url).searchParams.get("confirm") !== "delete-media") {
+    return Response.json({ error: "media is locked (confirm=delete-media required)" }, { status: 403 });
+  }
   const { id } = await params;
   if (!UUID_RE.test(id)) return Response.json({ error: "id" }, { status: 400 });
   const db = supabaseAdmin();

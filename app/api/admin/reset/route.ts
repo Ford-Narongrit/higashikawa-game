@@ -2,9 +2,22 @@ import { requireAdmin } from "@/lib/auth";
 import { removePhotoFiles } from "@/lib/storage-purge";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
+/** GET → what a RESET would delete, and the media it keeps (for the confirm screen). */
+export async function GET() {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  const db = supabaseAdmin();
+  const count = async (table: string) => (await db.from(table).select("*", { count: "exact", head: true })).count ?? 0;
+  const [players, scores, boxes, photos, music, videos] = await Promise.all(
+    ["players", "score_events", "box_codes", "photos", "music_tracks", "stage_videos"].map(count),
+  );
+  return Response.json({ wipe: { players, scores, boxes, photos }, keep: { music, videos } });
+}
+
 /**
  * POST { confirm: "RESET" } → wipes players, scores, box codes, photos (rows + files) and resets
- * game_state. Keeps teams and settings (prize table, photo rules).
+ * game_state. Keeps teams, settings (prize table, photo rules), music and stage videos
+ * (tables music_tracks / stage_videos and their buckets are never touched here).
  */
 export async function POST(request: Request) {
   const denied = await requireAdmin();

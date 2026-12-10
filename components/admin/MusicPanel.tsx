@@ -20,6 +20,7 @@ import {
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { MUSIC_SLOTS, type MusicSlot, type MusicTrack } from "@/lib/types";
 import { api, btn, card } from "./api";
+import { MEDIA_DELETE_CONFIRM, useMediaUnlocked } from "@/lib/media-lock";
 
 const MIME_BY_EXT: Record<string, string> = {
   mp3: "audio/mpeg",
@@ -45,6 +46,7 @@ function mmss(s: number) {
 /** Track library by slot: upload, rename, reorder, delete, ▶. */
 export function MusicPanel({ onError }: { onError: (e: string) => void }) {
   const t = useAdminCopy();
+  const unlocked = useMediaUnlocked();
   const music = useMusic();
   const [uploading, setUploading] = useState<{ slot: MusicSlot; done: number; total: number } | null>(null);
 
@@ -105,10 +107,11 @@ export function MusicPanel({ onError }: { onError: (e: string) => void }) {
   };
   const move = (tr: MusicTrack, dir: -1 | 1) => run(() => api(`/api/admin/music/${tr.id}`, "PATCH", { move: dir }));
   const remove = (tr: MusicTrack) => {
+    if (!unlocked) return;
     if (!confirm(t.deleteTrackConfirm(tr.title))) return;
     if (music.currentId === tr.id) pause();
     run(async () => {
-      await api(`/api/admin/music/${tr.id}`, "DELETE");
+      await api(`/api/admin/music/${tr.id}?${MEDIA_DELETE_CONFIRM}`, "DELETE");
       await forgetCached(tr.id);
     });
   };
@@ -190,8 +193,13 @@ export function MusicPanel({ onError }: { onError: (e: string) => void }) {
                       >
                         ↓
                       </button>
-                      <button onClick={() => remove(tr)} className="px-1 text-red-400">
-                        ✕
+                      <button
+                        onClick={() => remove(tr)}
+                        disabled={!unlocked}
+                        title={unlocked ? undefined : t.mediaLockedHint}
+                        className="px-1 text-red-400 disabled:text-zinc-600"
+                      >
+                        {unlocked ? "✕" : "🔒"}
                       </button>
                     </li>
                   );

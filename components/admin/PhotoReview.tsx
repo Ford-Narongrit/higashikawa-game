@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAdminCopy } from "@/lib/admin-lang";
 import { teamById } from "@/lib/teams";
+import { PhotoZip } from "./PhotoZip";
 import { api, btn, card } from "./api";
 
 type Status = "pending" | "approved" | "rejected";
@@ -100,6 +101,7 @@ export function PhotoReview({ onError }: { onError: (e: string) => void }) {
           </button>
         ))}
         <span className="ml-auto text-xs text-zinc-500">{t.photoKeys}</span>
+        <PhotoZip onError={onError} compact />
       </div>
 
       <PhotoSettings onError={onError} />

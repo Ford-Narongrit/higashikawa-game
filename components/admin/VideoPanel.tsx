@@ -6,6 +6,7 @@ import { pause as pauseMusic } from "@/lib/music-player";
 import { postStage } from "@/lib/stage-channel";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { VIDEO_SLOTS, type GameState, type StageVideo, type VideoSlot } from "@/lib/types";
+import { MEDIA_DELETE_CONFIRM, useMediaUnlocked } from "@/lib/media-lock";
 import { api, btn, card } from "./api";
 
 const MIME: Record<string, string> = { mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm" };
@@ -58,6 +59,7 @@ export function VideoPanel({
   const t = useAdminCopy();
   const [videos, setVideos] = useState<StageVideo[]>([]);
   const [uploading, setUploading] = useState<VideoSlot | null>(null);
+  const unlocked = useMediaUnlocked();
   const load = useCallback(() => api<StageVideo[]>("/api/admin/videos").then(setVideos).catch(() => {}), []);
   useEffect(() => {
     load();
@@ -110,8 +112,9 @@ export function VideoPanel({
   }
 
   async function remove(v: StageVideo) {
+    if (!unlocked) return;
     if (!confirm(t.deleteVideoConfirm(v.title))) return;
-    await api(`/api/admin/videos/${v.id}`, "DELETE").catch((e) => onError(String(e)));
+    await api(`/api/admin/videos/${v.id}?${MEDIA_DELETE_CONFIRM}`, "DELETE").catch((e) => onError(String(e)));
     load();
   }
 
@@ -162,8 +165,13 @@ export function VideoPanel({
                       <button onClick={() => rename(v)} className={`${btn} bg-zinc-700 text-sm`} title={t.renamePrompt}>
                         ✎
                       </button>
-                      <button onClick={() => remove(v)} className={`${btn} bg-zinc-700 text-sm`}>
-                        ✕
+                      <button
+                        onClick={() => remove(v)}
+                        disabled={!unlocked}
+                        title={unlocked ? undefined : t.mediaLockedHint}
+                        className={`${btn} bg-zinc-700 text-sm`}
+                      >
+                        {unlocked ? "✕" : "🔒"}
                       </button>
                     </div>
                   </li>
