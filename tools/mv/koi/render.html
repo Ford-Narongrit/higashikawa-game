@@ -117,48 +117,129 @@ function bunting(t, y = 120, sag = 60) {
 }
 
 // ---------- characters (original designs) ----------
-/** Alice-like paper girl: navy silhouette, coloured dress, cream apron, bow. pose: "dance" | "fall" | "wave" */
-function girl(x, y, s, t, dress = SKY, pose = "dance", phase = 0) {
-  const bt = beat(twelve(t));
-  const hop = pose === "dance" ? bt.hop : 0;
-  const swing = pose === "fall" ? Math.sin(twelve(t) * 1.3) : Math.sin((bt.b + phase) * Math.PI / 2);
-  g.save(); g.translate(x + wob(t, 3 + phase), y - hop * 26 * s); g.scale(s, s);
-  if (pose === "fall") g.rotate(Math.sin(twelve(t) * 0.7) * 0.5);
-  g.lineCap = "round"; g.lineJoin = "round";
-  const limb = (pts, w, col = NAVY) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.stroke(); };
-  // legs
-  const kick = pose === "dance" ? (bt.i % 2 ? 1 : -1) * hop : swing * 0.6;
-  limb([[-14, 40], [-20 - kick * 20, 120]], 18); limb([[14, 40], [20 + kick * 20, 120]], 18);
-  g.fillStyle = NAVY; g.beginPath(); g.ellipse(-22 - kick * 20, 124, 16, 9, 0, 0, 7); g.ellipse(22 + kick * 20, 124, 16, 9, 0, 0, 7); g.fill();
-  // arms
-  const up = pose === "fall" ? 1 : pose === "wave" ? 0.5 + swing * 0.5 : (bt.i % 4 < 2 ? 1 : 0.2);
-  limb([[-26, -58], [-60, -58 - up * 50], [-70 + swing * 10, -86 - up * 60]], 15);
-  limb([[26, -58], [60, -58 - (1 - up) * 50 - 10], [70 - swing * 10, -76 - (1 - up) * 70]], 15);
-  // dress (bell), apron
-  g.beginPath(); g.moveTo(-28, -70); g.lineTo(28, -70); g.quadraticCurveTo(40, -10, 70 + swing * 6, 46); g.quadraticCurveTo(0, 64, -70 + swing * 6, 46); g.quadraticCurveTo(-40, -10, -28, -70); paper(dress, 0.8);
-  g.beginPath(); g.moveTo(-18, -50); g.lineTo(18, -50); g.lineTo(30, 38); g.quadraticCurveTo(0, 48, -30, 38); g.closePath(); g.fillStyle = CREAM; g.fill();
-  // head, hair, bow
-  g.fillStyle = NAVY; g.beginPath(); g.arc(0, -112, 36, 0, 7); g.fill();
-  g.beginPath(); g.moveTo(-36, -116); g.quadraticCurveTo(-52 + swing * 8, -40, -30, -36); g.lineTo(30, -36); g.quadraticCurveTo(52 - swing * 8, -40, 36, -116); g.fill();
-  g.beginPath(); g.moveTo(0, -146); g.lineTo(-34, -164); g.lineTo(-30, -132); g.closePath(); g.moveTo(0, -146); g.lineTo(34, -164); g.lineTo(30, -132); g.closePath(); paper(PINK, 0.5);
+// ---------- shadow puppets (Ford's reference: black cut silhouettes with lace cut-outs, on rods) ----------
+const INK = "#160f22";            // the shadow
+let HOLE = NAVY;                  // cut-outs show the scene's background (set by bg())
+/** Rotate around a pivot, run fn, restore. */
+function pivot(px, py, a, fn) { g.save(); g.translate(px, py); g.rotate(a); g.translate(-px, -py); fn(); g.restore(); }
+/** A thin puppet rod from (x,y) down past the bottom of the frame. */
+function rod(x, y, lean = 0) { g.save(); g.strokeStyle = INK; g.lineWidth = 3.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + lean * 600, y + 900); g.stroke(); g.restore(); }
+/** Puppet motion: lifted on the beat by the rod (snap up, settle down), a small tilt, a puppeteer's tremble. */
+function puppetMove(t, phase, strength = 1) {
+  const bt = beat(twelve(t)), b = bt.b + phase * 0.5;
+  const lift = Math.pow(Math.max(0, Math.sin(Math.PI * (b % 1))), 0.6) * 22 * strength;
+  const tilt = Math.sin(b * Math.PI / 2) * 0.09 * strength + wob(t, 40 + phase, 0.02);
+  const step = Math.sin(b * Math.PI / 4) * 16 * strength;
+  return { lift, tilt, step, b, beatI: bt.i };
+}
+
+/**
+ * Alice-style shadow puppet (original drawing, profile facing `dir`): long hair with a headband bow,
+ * puffed sleeve, a full skirt with lace cut-outs and a scalloped hem, jointed arm on a hand rod,
+ * legs swinging from the hip. pose: "dance" | "fall" | "wave"
+ */
+function girl(x, y, s, t, _unused, pose = "dance", phase = 0, dir = 1) {
+  const m = puppetMove(t, phase, pose === "fall" ? 0.4 : 1);
+  const S = s * 0.55;
+  const armA = pose === "fall" ? -2.3 + Math.sin(twelve(t) * 2) * 0.25
+    : pose === "wave" ? -2.0 + Math.sin(twelve(t) * 9) * 0.35
+    : [-0.4, -1.6, -0.9, -2.2][((m.beatI % 4) + 4) % 4] + Math.sin(twelve(t) * 3) * 0.05;   // the hand rod jerks to a new pose each beat
+  const legA = Math.sin(m.b * Math.PI) * 0.35;
+  const skirtA = -m.tilt * 1.4 + Math.sin(m.b * Math.PI) * 0.05;
+  g.save();
+  g.translate(x + m.step * s, y - m.lift * s);
+  if (pose === "fall") g.rotate(Math.sin(twelve(t) * 0.6) * 0.6);
+  g.rotate(m.tilt); g.scale(S * dir, S);
+  g.fillStyle = INK;
+  // rods (body rod from the waist, hand rod drawn with the arm)
+  if (pose !== "fall") { g.save(); g.scale(1 / (S * dir), 1 / S); rod(0, 40 * S, 0.02); g.restore(); }
+  // back arm (behind the body)
+  pivot(-4, -150, armA * 0.4 + 0.5, () => { g.beginPath(); g.moveTo(-14, -160); g.lineTo(6, -160); g.lineTo(-4, -60); g.lineTo(-18, -62); g.closePath(); g.fill(); g.beginPath(); g.arc(-11, -58, 10, 0, 7); g.fill(); });
+  // legs swinging from the hip, under the skirt
+  const leg = (lx, a) => pivot(lx, 120, a, () => {
+    g.beginPath(); g.moveTo(lx - 12, 110); g.lineTo(lx + 12, 110); g.lineTo(lx + 9, 236); g.lineTo(lx + 34, 244); g.quadraticCurveTo(lx + 38, 256, lx + 24, 258); g.lineTo(lx - 12, 256); g.closePath(); g.fill();
+    g.fillStyle = HOLE; g.fillRect(lx - 9, 226, 16, 3); g.fillStyle = INK;   // shoe strap
+  });
+  // higher waist + fuller skirt, like the reference silhouette
+  g.save(); g.translate(0, -52); g.scale(1.18, 1.08);
+  leg(-14, legA); leg(14, -legA);
+  // skirt: full bell with layered scalloped hem and lace cut-outs
+  pivot(0, 0, skirtA, () => {
+    g.beginPath(); g.moveTo(-24, -6); g.lineTo(24, -6);
+    g.bezierCurveTo(70, 30, 110, 90, 128, 150);
+    for (let k = 0; k <= 10; k++) { const hx = 128 - k * 26.4, hy = 150 + Math.sin(k / 10 * Math.PI) * 14; g.quadraticCurveTo(hx - 6, hy + 22, hx - 13.2, hy); }
+    g.bezierCurveTo(-110, 90, -70, 30, -24, -6); g.closePath(); g.fill();
+    // lace: curved petal slits radiating down the skirt + a row of little hearts along the hem
+    g.fillStyle = HOLE;
+    for (let k = 0; k < 5; k++) {
+      const cx = -76 + k * 38, top = 40 + Math.abs(k - 2) * 10;
+      g.beginPath(); g.moveTo(cx * 0.5, top); g.quadraticCurveTo(cx + 12, top + 40, cx + 4, top + 82); g.quadraticCurveTo(cx - 4, top + 44, cx * 0.5, top); g.fill();
+    }
+    for (let k = 0; k < 7; k++) heartPath(-78 + k * 26, 134 + Math.sin(k / 6 * Math.PI) * 10, 5.5), g.fill();
+    // apron edge
+    g.strokeStyle = HOLE; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-14, 4); g.quadraticCurveTo(-58, 70, -48, 118); g.moveTo(14, 4); g.quadraticCurveTo(58, 70, 48, 118); g.stroke();
+    g.fillStyle = INK;
+  });
+  g.restore();
+  // torso + neck + head in profile (facing +x)
+  g.beginPath(); g.moveTo(-26, -50); g.lineTo(26, -50); g.lineTo(30, -90); g.quadraticCurveTo(30, -140, 18, -168); g.lineTo(-18, -168); g.quadraticCurveTo(-30, -120, -22, 0); g.fill();
+  g.beginPath(); g.rect(-8, -196, 22, 32); g.fill();
+  g.beginPath(); g.arc(0, -236, 40, 0, 7); g.fill();
+  g.beginPath(); g.moveTo(26, -266); g.quadraticCurveTo(40, -250, 46, -232); g.lineTo(40, -228); g.quadraticCurveTo(44, -220, 40, -214); g.quadraticCurveTo(42, -206, 34, -202); g.quadraticCurveTo(30, -194, 14, -196); g.lineTo(10, -240); g.closePath(); g.fill();
+  // long hair flowing behind, wavy ends that swing a little
+  const hs = Math.sin(m.b * Math.PI / 2) * 8;
+  g.beginPath(); g.moveTo(14, -276); g.quadraticCurveTo(-40, -290, -52, -236);
+  g.quadraticCurveTo(-66 - hs, -180, -60 - hs, -120); g.quadraticCurveTo(-48 - hs, -132, -44 - hs, -112); g.quadraticCurveTo(-34 - hs, -130, -26, -112);
+  g.quadraticCurveTo(-20, -170, -10, -200); g.lineTo(10, -250); g.closePath(); g.fill();
+  // headband + bow, collar cut-out
+  g.strokeStyle = HOLE; g.lineWidth = 4; g.beginPath(); g.arc(0, -236, 34, -2.6, -0.9); g.stroke();
+  g.beginPath(); g.moveTo(-14, -274); g.lineTo(-34, -292); g.lineTo(-30, -268); g.closePath(); g.moveTo(-14, -274); g.lineTo(-2, -296); g.lineTo(6, -276); g.closePath(); g.fill();
+  g.fillStyle = HOLE; g.beginPath(); g.ellipse(6, -170, 16, 7, 0.2, 0, Math.PI); g.fill(); g.beginPath(); g.ellipse(-12, -170, 12, 6, -0.2, 0, Math.PI); g.fill();
+  g.fillStyle = INK;
+  // puffed sleeve + front arm on its rod (one stiff piece, pinned at the shoulder)
+  g.beginPath(); g.ellipse(4, -150, 26, 22, 0, 0, 7); g.fill();
+  g.fillStyle = HOLE; g.beginPath(); g.moveTo(-8, -160); g.quadraticCurveTo(4, -150, -4, -134); g.lineTo(-6, -136); g.quadraticCurveTo(0, -150, -10, -158); g.fill(); g.fillStyle = INK;
+  pivot(6, -146, armA, () => {
+    g.beginPath(); g.moveTo(-2, -150); g.lineTo(14, -150); g.lineTo(16, -86); g.lineTo(46, -60); g.lineTo(38, -50); g.lineTo(4, -76); g.closePath(); g.fill();
+    g.beginPath(); g.ellipse(48, -52, 11, 8, 0.6, 0, 7); g.fill();
+    // hand rod
+    g.save(); const hx = 48, hy = -52; g.translate(hx, hy); g.rotate(-armA - m.tilt); g.scale(1 / S, 1 / S);
+    if (pose !== "fall") { g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, 0); g.lineTo(60, 900); g.stroke(); }
+    g.restore();
+  });
   g.restore();
 }
-/** Playing-card soldier: a paper card body with the suit cut out, navy head/limbs, hops on the beat. */
+
+/** Card-soldier shadow puppet: black card body with its suit cut out and backed with coloured gel,
+ *  profile head with a crown, a spear arm on a rod, legs pinned at the hip. */
 function soldier(x, y, s, t, col, suit, phase = 0) {
-  const bt = beat(twelve(t));
-  const odd = (bt.i + phase) % 2 === 0;
-  const hop = bt.hop;
-  g.save(); g.translate(x + wob(t, 11 + phase), y - hop * 30 * s); g.scale(s, s); g.rotate((odd ? 1 : -1) * hop * 0.1);
-  g.lineCap = "round"; g.strokeStyle = NAVY;
-  g.lineWidth = 14; g.beginPath(); g.moveTo(-18, 70); g.lineTo(-24 - (odd ? hop * 24 : 0), 140); g.moveTo(18, 70); g.lineTo(24 + (odd ? 0 : hop * 24), 140); g.stroke();
-  g.lineWidth = 12; const up = odd ? hop : 0, up2 = odd ? 0 : hop;
-  g.beginPath(); g.moveTo(-50, -20); g.lineTo(-86, -30 - up * 60); g.moveTo(50, -20); g.lineTo(86, -30 - up2 * 60); g.stroke();
-  g.beginPath(); g.roundRect(-56, -80, 112, 160, 12); paper(col, 0.8);
-  g.beginPath(); g.roundRect(-46, -70, 92, 140, 8); g.strokeStyle = CREAM; g.lineWidth = 3; g.stroke();
-  g.fillStyle = CREAM; g.font = `76px "Hiragino Sans", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(suit, 0, 4);
-  g.fillStyle = NAVY; g.beginPath(); g.arc(0, -112, 30, 0, 7); g.fill();
-  // little crown-cap
-  g.beginPath(); g.moveTo(-22, -132); g.lineTo(-22, -156); g.lineTo(-10, -144); g.lineTo(0, -160); g.lineTo(10, -144); g.lineTo(22, -156); g.lineTo(22, -132); g.closePath(); paper(YEL, 0.4);
+  const m = puppetMove(t, phase);
+  const S = s * 0.9;
+  const spear = [-0.25, 0.15, -0.5, 0.2][((m.beatI + phase) % 4 + 4) % 4];
+  const legA = Math.sin((m.b + phase) * Math.PI) * 0.4;
+  g.save(); g.translate(x + m.step * s * 0.6, y - m.lift * s); g.rotate(m.tilt); g.scale(S, S);
+  g.save(); g.scale(1 / S, 1 / S); rod(0, 70 * S, -0.03); g.restore();
+  g.fillStyle = INK;
+  const leg = (lx, a) => pivot(lx, 70, a, () => { g.beginPath(); g.moveTo(lx - 8, 66); g.lineTo(lx + 8, 66); g.lineTo(lx + 6, 138); g.lineTo(lx + 22, 144); g.lineTo(lx - 8, 146); g.closePath(); g.fill(); });
+  leg(-18, legA); leg(18, -legA);
+  // card body with the suit as a coloured window
+  g.beginPath(); g.roundRect(-52, -78, 104, 152, 10); g.fill();
+  g.save(); g.globalAlpha = 0.95; suitPath(0, -2, 74, suit); g.fillStyle = col; g.fill(); g.restore();
+  g.strokeStyle = HOLE; g.lineWidth = 2.5; g.beginPath(); g.roundRect(-42, -68, 84, 132, 6); g.stroke();
+  // head in profile + ruff + crown
+  g.fillStyle = INK;
+  g.beginPath(); for (let k = 0; k < 8; k++) { const a = Math.PI + k / 7 * Math.PI; g.lineTo(Math.cos(a) * 34, -86 + Math.sin(a) * 10 - (k % 2) * 6); } g.fill();
+  g.beginPath(); g.arc(0, -114, 26, 0, 7); g.fill();
+  g.beginPath(); g.moveTo(20, -126); g.lineTo(34, -112); g.lineTo(24, -108); g.lineTo(26, -98); g.lineTo(14, -92); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(-20, -134); g.lineTo(-20, -158); g.lineTo(-10, -146); g.lineTo(0, -164); g.lineTo(10, -146); g.lineTo(20, -158); g.lineTo(20, -134); g.closePath(); g.fill();
+  g.fillStyle = HOLE; g.beginPath(); g.arc(0, -148, 3.5, 0, 7); g.fill(); g.fillStyle = INK;
+  // spear arm, pinned at the shoulder, on its own rod
+  pivot(40, -50, spear, () => {
+    g.beginPath(); g.moveTo(34, -56); g.lineTo(46, -56); g.lineTo(70, -10); g.lineTo(60, -4); g.closePath(); g.fill();
+    g.lineWidth = 6; g.strokeStyle = INK; g.beginPath(); g.moveTo(66, 60); g.lineTo(66, -170); g.stroke();
+    g.beginPath(); g.moveTo(66, -200); g.lineTo(78, -166); g.lineTo(54, -166); g.closePath(); g.fill();
+    g.fillStyle = HOLE; heartPath(66, -176, 4); g.fill();
+  });
   g.restore();
 }
 function teacup(x, y, s, col, rot = 0) {
@@ -215,7 +296,7 @@ function suitGlyph(x, y, size, suit, col, rot = 0) {
 const SUITS = ["♠", "♥", "♦", "♣"];
 
 // ---------- scenes ----------
-function bg(L) { g.fillStyle = L.bg; g.fillRect(0, 0, W, H); }
+function bg(L) { HOLE = L.bg; g.fillStyle = L.bg; g.fillRect(0, 0, W, H); }
 function stars(t, n, seed, cols = PAL) {
   for (let i = 0; i < n; i++) {
     let x = rnd(i, seed + 1) * W, y = lerp(BAR + 40, H - BAR - 40, rnd(i, seed + 2));
@@ -239,7 +320,7 @@ function sFall(t, s) {
     const y = H + 120 - ((u * (90 + rnd(i, 62) * 60) + rnd(i, 63) * 1400) % 1400);
     items[i % items.length](x, y, Math.sin(u * 0.6 + i) * 0.6);
   }
-  girl(1480, 700, 1.25, t, SKY, "fall");
+  girl(1480, 640, 1.3, t, SKY, "fall", 0, -1);
 }
 
 function sChorus(t, s, roses = false) {
@@ -262,7 +343,7 @@ function sChorus(t, s, roses = false) {
 
 function sFlash(t, s) {
   const bt = beat(t), bar = Math.floor((t - s.a) / (CFG.spb * 4));
-  g.fillStyle = PAL[(bar + 2) % PAL.length]; g.fillRect(0, 0, W, H);
+  HOLE = PAL[(bar + 2) % PAL.length]; g.fillStyle = HOLE; g.fillRect(0, 0, W, H);
   // a suit pops on every beat, alternating sides; a ring of stars
   for (let k = 0; k < 4; k++) {
     const i = bt.i - k; if (i < 0) continue;
@@ -335,7 +416,7 @@ function sFinal(t, s) {
   confetti(t, 40, 110, 31, 1);
   const X = [170, 420, 1500, 1750];
   X.forEach((x, i) => soldier(x, 770, 1, t, [SKY, RED, YEL, MINT][i], SUITS[i], i));
-  girl(700, 820, 0.95, t, PINK, "dance", 1); girl(1220, 820, 0.95, t, SKY, "dance", 0);
+  girl(700, 800, 1.05, t, PINK, "dance", 1, 1); girl(1220, 800, 1.05, t, SKY, "dance", 0, -1);
 }
 
 function sOutro(t, s) {
@@ -346,9 +427,9 @@ function sOutro(t, s) {
   confetti(t, 22, 70, 47);
   const X = [160, 400, 1520, 1760];
   X.forEach((x, i) => soldier(x, 770, 1, t, [SKY, RED, YEL, MINT][i], SUITS[i], i));
-  girl(640, 820, 0.95, t, PINK, "dance", 1); girl(1280, 820, 0.95, t, YEL, "wave", 0);
+  girl(640, 800, 1.05, t, PINK, "dance", 1, 1); girl(1280, 800, 1.05, t, YEL, "wave", 0, -1);
   const u = t - s.a, endAt = 251.5 - s.a - 9;
-  typed("Merry Christmas", 960, 330, 88, u - endAt, 0.09, CREAM, "center", 1, LOOK.outro.bg);
+  typed("ようこそ 不思議の国へ", 960, 330, 92, u - endAt, 0.14, CREAM, "center", 1, LOOK.outro.bg);
 }
 
 const DRAW = { title: sTitle, fall: sFall, chorus: (t, s) => sChorus(t, s, false), flash: sFlash, tea: sTea,
