@@ -311,15 +311,31 @@ function typed(str, x, y, size, u, per, col, align = "left", alpha = 1, edge = n
   g.restore();
   return total;
 }
-/** Split a lyric into 2–3 short pieces: at spaces, and long runs split evenly (never a lone 1–2 char tail). */
-function pieces(text, max = 9) {
-  const out = [];
-  for (const p of text.split(/[\s　]+/).filter(Boolean)) {
-    const cs = [...p], n = Math.ceil(cs.length / max), size = Math.ceil(cs.length / n);
-    for (let i = 0; i < cs.length; i += size) out.push(cs.slice(i, i + size).join(""));
+/**
+ * Split a lyric into short lines without breaking words: keep space-separated phrases whole,
+ * and cut a long phrase only after a particle / closing quote (or before an opening quote),
+ * as near the middle as possible — never leaving a 1–2 character tail.
+ */
+const BREAK_AFTER = new Set([..."はがをにでとのもへやねよて、。」』)"]);
+// a line must not start with a particle, a small kana or a long-vowel mark (e.g. "の|に", "て|は", "か|ら")
+const NO_START = new Set([..."はがをにでとのもへやねよかてらっゃゅょぁぃぅぇぉんー、。」』)"]);
+function splitWord(w, max) {
+  const cs = [...w];
+  if (cs.length <= max) return [w];
+  let best = -1, bestD = 1e9, quotes = 0;
+  for (let i = 1; i < cs.length; i++) {
+    if (cs[i - 1] === '"') quotes++;
+    const after = BREAK_AFTER.has(cs[i - 1]) || (cs[i - 1] === '"' && quotes % 2 === 0);
+    const before = cs[i] === "「" || cs[i] === "『" || (cs[i] === '"' && quotes % 2 === 0);
+    if ((after || before) && !NO_START.has(cs[i]) && i >= 3 && cs.length - i >= 3) { const d = Math.abs(i - cs.length / 2); if (d < bestD) { bestD = d; best = i; } }
   }
+  if (best < 0) best = Math.ceil(cs.length / 2);
+  return [...splitWord(cs.slice(0, best).join(""), max), ...splitWord(cs.slice(best).join(""), max)];
+}
+function pieces(text, max = 10) {
+  const words = text.split(/[\s　]+/).filter(Boolean).flatMap((w) => splitWord(w, max));
   const m = [];
-  for (const p of out) { if (m.length && ([...m[m.length - 1]].length + [...p].length <= Math.min(7, max))) m[m.length - 1] += " " + p; else m.push(p); }
+  for (const w of words) { if (m.length && [...m[m.length - 1]].length + 1 + [...w].length <= max) m[m.length - 1] += " " + w; else m.push(w); }
   return m;
 }
 /** Where lyrics sit in each scene: always in the empty space beside / below the picture. */
@@ -328,8 +344,8 @@ function drawLyric(L, idx, t, look) {
   const fadeOut = smooth((L.end + LINGER - t) / 0.6);   // stays a while after the line is sung
   if (fadeOut <= 0 || t < L.t) return;
   const chorus = L.kind === "chorus";
-  const size = L.final ? 84 : chorus ? 76 : 64;
-  const ps = pieces(L.text, L.final ? 6 : 9);
+  const size = L.final ? 78 : chorus ? 74 : 64;
+  const ps = pieces(L.text, L.final ? 7 : 10);
   const nChars = [...L.text].length;
   const per = clamp((L.end - L.t) * 0.75 / nChars, 0.05, 0.22);   // typed at the pace of the singing
   const side = (chorus ? idx : L.side) % 2;
