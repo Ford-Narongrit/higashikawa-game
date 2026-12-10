@@ -1,0 +1,473 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>恋 MV</title>
+<style>
+  html, body { margin: 0; background: #000; }
+  canvas { display: block; width: 100vw; height: 56.25vw; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+/*
+ * 恋 (koi) MV — opening of the party. Same rules as the 結び MV (cut-paper lyric video: flat paper
+ * shapes, typewriter lyrics typed beside the picture, letterbox, colour-block wipes, grain,
+ * stop-motion jitter, small clean title, centre kept clear for the dancers) but colourful:
+ * a candy palette, Alice-in-Wonderland paper collage (original designs) with a little Christmas.
+ * Deterministic: draw(t) paints the frame at song time t. ?t=50 still · ?play live (no lyrics)
+ */
+const W = 1920, H = 1080, BAR = 92;
+const cv = document.getElementById("c");
+const g = cv.getContext("2d");
+const CFG = window.MV_CFG || {
+  beat0: 0.203, spb: 0.3802,
+  scenes: { title: [[0, 12.9]], fall: [[12.9, 49]], chorus: [[49, 77.9]], flash: [[77.9, 88.9]], tea: [[88.9, 112.8]],
+    roses: [[112.8, 141.5]], doors: [[141.5, 165.4]], night: [[165.4, 179.6]], final: [[179.6, 212.2]], outro: [[212.2, 260]] },
+  title: { main: "恋", sub: "koi" }, lines: [],
+};
+// candy palette
+const PINK = "#ff6fa5", CORAL = "#ff8a5c", YEL = "#ffd24d", MINT = "#4fd1a5", SKY = "#55b4f0", LILAC = "#9b7be8",
+  CREAM = "#fff4e0", NAVY = "#2b2150", RED = "#e8344e", WHITE = "#ffffff";
+const PAL = [PINK, CORAL, YEL, MINT, SKY, LILAC];
+const TYPE = '"Courier New", "Hiragino Mincho ProN", "Yu Mincho", serif';
+// background, lyric ink and the colour of the wipe block per scene
+const LOOK = {
+  title: { bg: NAVY, txt: CREAM, edge: NAVY },
+  fall: { bg: LILAC, txt: CREAM, edge: LILAC },
+  chorus: { bg: PINK, txt: NAVY, edge: PINK },
+  flash: { bg: YEL, txt: NAVY, edge: YEL },
+  tea: { bg: MINT, txt: NAVY, edge: MINT },
+  roses: { bg: SKY, txt: NAVY, edge: SKY },
+  doors: { bg: YEL, txt: NAVY, edge: YEL },
+  night: { bg: NAVY, txt: CREAM, edge: NAVY },
+  final: { bg: CORAL, txt: CREAM, edge: CORAL },
+  outro: { bg: LILAC, txt: CREAM, edge: LILAC },
+};
+
+// ---------- helpers ----------
+const rnd = (i, s = 0) => { const x = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x); };
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const back = (x) => { x = clamp(x); const c1 = 1.7, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const lerp = (a, b, k) => a + (b - a) * k;
+const twelve = (t) => Math.floor(t * 12) / 12;                       // stop-motion: 12 fps
+const wob = (t, k, amt = 2.2) => (rnd(Math.floor(t * 12), k) - 0.5) * amt;
+function beat(t) { const b = (t - CFG.beat0) / CFG.spb; const i = Math.floor(b), f = b - i; return { b, i, f, hop: Math.sin(Math.PI * clamp(f / 0.6)) }; }
+const SCENES = Object.entries(CFG.scenes).flatMap(([name, ws]) => ws.map(([a, b]) => ({ name, a, b }))).sort((x, y) => x.a - y.a);
+const sceneAt = (t) => SCENES.find((s) => t >= s.a && t < s.b) || SCENES[SCENES.length - 1];
+
+// ---------- paper ----------
+/** Fill the current path as a layered paper cut-out (soft drop shadow like card stock). */
+function paper(fill, lift = 1) {
+  g.save(); g.shadowColor = "rgba(30,10,50,0.28)"; g.shadowBlur = 10 * lift; g.shadowOffsetY = 7 * lift; g.fillStyle = fill; g.fill(); g.restore();
+}
+function starPath(x, y, r, rot = 0, k = 0, pts = 5) {
+  g.beginPath();
+  for (let i = 0; i < pts * 2; i++) { const a = -Math.PI / 2 + rot + i * Math.PI / pts, rr = (i % 2 ? r * 0.46 : r) * (1 + (rnd(i, k) - 0.5) * 0.12); g[i ? "lineTo" : "moveTo"](x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  g.closePath();
+}
+function heartPath(x, y, s) {
+  g.beginPath(); g.moveTo(x, y + s * 0.9);
+  g.bezierCurveTo(x - s * 1.6, y - s * 0.2, x - s * 0.6, y - s * 1.3, x, y - s * 0.4);
+  g.bezierCurveTo(x + s * 0.6, y - s * 1.3, x + s * 1.6, y - s * 0.2, x, y + s * 0.9); g.closePath();
+}
+function snowPath(x, y, r) {
+  g.beginPath();
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    const bx = x + Math.cos(a) * r * 0.6, by = y + Math.sin(a) * r * 0.6;
+    g.moveTo(bx, by); g.lineTo(bx + Math.cos(a + 0.7) * r * 0.3, by + Math.sin(a + 0.7) * r * 0.3);
+    g.moveTo(bx, by); g.lineTo(bx + Math.cos(a - 0.7) * r * 0.3, by + Math.sin(a - 0.7) * r * 0.3); }
+}
+function snow(t, n, col = CREAM, speed = 40) {
+  g.save(); g.strokeStyle = col; g.lineCap = "round";
+  for (let i = 0; i < n; i++) {
+    let x = rnd(i, 81) * W; if (x > 760 && x < 1160) x += x < 960 ? -360 : 360;
+    const y = ((rnd(i, 82) * (H + 80) + twelve(t) * speed * (0.6 + rnd(i, 83))) % (H + 80)) - 40;
+    const r = 10 + rnd(i, 84) * 16; g.lineWidth = r * 0.16; g.globalAlpha = 0.85;
+    snowPath(x + Math.sin(t + i) * 10, y, r); g.stroke();
+  }
+  g.restore();
+}
+/** Colourful paper confetti (squares, hearts, stars) drifting down, kept out of the centre. */
+function confetti(t, n, speed = 70, seed = 0, burst = 0) {
+  for (let i = 0; i < n; i++) {
+    let x = rnd(i, seed + 1) * W; if (x > 760 && x < 1160) x += x < 960 ? -380 : 380;
+    const y = ((rnd(i, seed + 2) * (H + 100) + twelve(t) * speed * (0.6 + rnd(i, seed + 3))) % (H + 100)) - 50;
+    const c = PAL[i % PAL.length], s = 10 + rnd(i, seed + 4) * 14 + burst * 6, k = i % 3;
+    g.save(); g.translate(x + Math.sin(twelve(t) * 2 + i) * 14, y); g.rotate(twelve(t) * (1 + rnd(i, seed + 5)) + i);
+    if (k === 0) { g.beginPath(); g.rect(-s / 2, -s / 3, s, s * 0.66); }
+    else if (k === 1) heartPath(0, 0, s * 0.6); else starPath(0, 0, s * 0.7, 0, i);
+    paper(c, 0.5); g.restore();
+  }
+}
+/** Bunting: triangles of paper on a string across the top. */
+function bunting(t, y = 120, sag = 60) {
+  g.save(); g.strokeStyle = NAVY; g.lineWidth = 3; g.beginPath();
+  for (let i = 0; i <= 40; i++) { const f = i / 40; g[i ? "lineTo" : "moveTo"](f * W, y + Math.sin(f * Math.PI) * sag); } g.stroke();
+  const bt = beat(twelve(t));
+  for (let i = 0; i < 22; i++) {
+    const f = (i + 0.5) / 22, x = f * W, yy = y + Math.sin(f * Math.PI) * sag;
+    const sw = Math.sin(bt.b * Math.PI / 2 + i) * 0.12;
+    g.save(); g.translate(x, yy); g.rotate(sw); g.beginPath(); g.moveTo(-30, 0); g.lineTo(30, 0); g.lineTo(0, 62); g.closePath(); paper(PAL[i % PAL.length], 0.6); g.restore();
+  }
+  g.restore();
+}
+
+// ---------- characters (original designs) ----------
+/** Alice-like paper girl: navy silhouette, coloured dress, cream apron, bow. pose: "dance" | "fall" | "wave" */
+function girl(x, y, s, t, dress = SKY, pose = "dance", phase = 0) {
+  const bt = beat(twelve(t));
+  const hop = pose === "dance" ? bt.hop : 0;
+  const swing = pose === "fall" ? Math.sin(twelve(t) * 1.3) : Math.sin((bt.b + phase) * Math.PI / 2);
+  g.save(); g.translate(x + wob(t, 3 + phase), y - hop * 26 * s); g.scale(s, s);
+  if (pose === "fall") g.rotate(Math.sin(twelve(t) * 0.7) * 0.5);
+  g.lineCap = "round"; g.lineJoin = "round";
+  const limb = (pts, w, col = NAVY) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.stroke(); };
+  // legs
+  const kick = pose === "dance" ? (bt.i % 2 ? 1 : -1) * hop : swing * 0.6;
+  limb([[-14, 40], [-20 - kick * 20, 120]], 18); limb([[14, 40], [20 + kick * 20, 120]], 18);
+  g.fillStyle = NAVY; g.beginPath(); g.ellipse(-22 - kick * 20, 124, 16, 9, 0, 0, 7); g.ellipse(22 + kick * 20, 124, 16, 9, 0, 0, 7); g.fill();
+  // arms
+  const up = pose === "fall" ? 1 : pose === "wave" ? 0.5 + swing * 0.5 : (bt.i % 4 < 2 ? 1 : 0.2);
+  limb([[-26, -58], [-60, -58 - up * 50], [-70 + swing * 10, -86 - up * 60]], 15);
+  limb([[26, -58], [60, -58 - (1 - up) * 50 - 10], [70 - swing * 10, -76 - (1 - up) * 70]], 15);
+  // dress (bell), apron
+  g.beginPath(); g.moveTo(-28, -70); g.lineTo(28, -70); g.quadraticCurveTo(40, -10, 70 + swing * 6, 46); g.quadraticCurveTo(0, 64, -70 + swing * 6, 46); g.quadraticCurveTo(-40, -10, -28, -70); paper(dress, 0.8);
+  g.beginPath(); g.moveTo(-18, -50); g.lineTo(18, -50); g.lineTo(30, 38); g.quadraticCurveTo(0, 48, -30, 38); g.closePath(); g.fillStyle = CREAM; g.fill();
+  // head, hair, bow
+  g.fillStyle = NAVY; g.beginPath(); g.arc(0, -112, 36, 0, 7); g.fill();
+  g.beginPath(); g.moveTo(-36, -116); g.quadraticCurveTo(-52 + swing * 8, -40, -30, -36); g.lineTo(30, -36); g.quadraticCurveTo(52 - swing * 8, -40, 36, -116); g.fill();
+  g.beginPath(); g.moveTo(0, -146); g.lineTo(-34, -164); g.lineTo(-30, -132); g.closePath(); g.moveTo(0, -146); g.lineTo(34, -164); g.lineTo(30, -132); g.closePath(); paper(PINK, 0.5);
+  g.restore();
+}
+/** Playing-card soldier: a paper card body with the suit cut out, navy head/limbs, hops on the beat. */
+function soldier(x, y, s, t, col, suit, phase = 0) {
+  const bt = beat(twelve(t));
+  const odd = (bt.i + phase) % 2 === 0;
+  const hop = bt.hop;
+  g.save(); g.translate(x + wob(t, 11 + phase), y - hop * 30 * s); g.scale(s, s); g.rotate((odd ? 1 : -1) * hop * 0.1);
+  g.lineCap = "round"; g.strokeStyle = NAVY;
+  g.lineWidth = 14; g.beginPath(); g.moveTo(-18, 70); g.lineTo(-24 - (odd ? hop * 24 : 0), 140); g.moveTo(18, 70); g.lineTo(24 + (odd ? 0 : hop * 24), 140); g.stroke();
+  g.lineWidth = 12; const up = odd ? hop : 0, up2 = odd ? 0 : hop;
+  g.beginPath(); g.moveTo(-50, -20); g.lineTo(-86, -30 - up * 60); g.moveTo(50, -20); g.lineTo(86, -30 - up2 * 60); g.stroke();
+  g.beginPath(); g.roundRect(-56, -80, 112, 160, 12); paper(col, 0.8);
+  g.beginPath(); g.roundRect(-46, -70, 92, 140, 8); g.strokeStyle = CREAM; g.lineWidth = 3; g.stroke();
+  g.fillStyle = CREAM; g.font = `76px "Hiragino Sans", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(suit, 0, 4);
+  g.fillStyle = NAVY; g.beginPath(); g.arc(0, -112, 30, 0, 7); g.fill();
+  // little crown-cap
+  g.beginPath(); g.moveTo(-22, -132); g.lineTo(-22, -156); g.lineTo(-10, -144); g.lineTo(0, -160); g.lineTo(10, -144); g.lineTo(22, -156); g.lineTo(22, -132); g.closePath(); paper(YEL, 0.4);
+  g.restore();
+}
+function teacup(x, y, s, col, rot = 0) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s);
+  g.beginPath(); g.ellipse(0, 46, 70, 14, 0, 0, 7); paper(CREAM, 0.5);
+  g.beginPath(); g.moveTo(-54, -20); g.lineTo(54, -20); g.quadraticCurveTo(50, 44, 0, 46); g.quadraticCurveTo(-50, 44, -54, -20); g.closePath();
+  g.moveTo(50, -4); g.arc(62, 10, 16, -Math.PI / 2, Math.PI / 2); paper(col);
+  g.fillStyle = CREAM; g.beginPath(); g.rect(-40, 0, 80, 8); g.fill();
+  g.restore();
+}
+function teapot(x, y, s, col, rot = 0) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s);
+  g.beginPath(); g.ellipse(0, 0, 80, 62, 0, 0, 7); g.moveTo(70, -10); g.quadraticCurveTo(130, -10, 140, -60); g.lineTo(150, -54); g.quadraticCurveTo(140, 10, 70, 20);
+  g.moveTo(-70, -20); g.arc(-84, 0, 30, -Math.PI / 2, Math.PI / 2, true); paper(col);
+  g.beginPath(); g.ellipse(0, -62, 40, 12, 0, 0, 7); g.arc(0, -78, 12, 0, 7); paper(CREAM, 0.4);
+  g.restore();
+}
+function clock(x, y, r, col, t) {
+  g.save(); g.translate(x, y);
+  g.beginPath(); g.arc(0, 0, r, 0, 7); g.moveTo(14, -r - 10); g.arc(0, -r - 10, 14, 0, 7); paper(col);
+  g.fillStyle = CREAM; g.beginPath(); g.arc(0, 0, r * 0.8, 0, 7); g.fill();
+  g.strokeStyle = NAVY; g.lineCap = "round"; g.lineWidth = r * 0.08;
+  const a = twelve(t) * 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.sin(a) * r * 0.6, -Math.cos(a) * r * 0.6); g.moveTo(0, 0); g.lineTo(Math.sin(a / 12) * r * 0.4, -Math.cos(a / 12) * r * 0.4); g.stroke();
+  g.restore();
+}
+function key(x, y, s, col, rot) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s);
+  g.beginPath(); g.arc(-50, 0, 26, 0, 7); g.rect(-26, -8, 100, 16); g.rect(50, 8, 12, 22); g.rect(66, 8, 8, 16); paper(col);
+  g.fillStyle = "rgba(0,0,0,0)"; g.globalCompositeOperation = "destination-out"; g.beginPath(); g.arc(-50, 0, 11, 0, 7); g.fill();
+  g.restore();
+}
+function rose(x, y, r, col) {
+  g.beginPath(); g.arc(x, y, r, 0, 7); paper(col, 0.6);
+  g.strokeStyle = "rgba(0,0,0,0.18)"; g.lineWidth = r * 0.12; g.beginPath(); g.arc(x, y, r * 0.55, 0.5, 5.2); g.stroke(); g.beginPath(); g.arc(x + r * 0.1, y - r * 0.05, r * 0.25, 2, 7); g.stroke();
+}
+/** Suit shapes drawn as paths (font glyphs can render oddly at big sizes). */
+function suitPath(x, y, size, suit) {
+  const r = size / 2;
+  g.beginPath();
+  if (suit === "♥") { heartPath(x, y - r * 0.1, r * 0.9); return; }
+  if (suit === "♦") { g.moveTo(x, y - r); g.lineTo(x + r * 0.7, y); g.lineTo(x, y + r); g.lineTo(x - r * 0.7, y); g.closePath(); return; }
+  if (suit === "♠") {
+    g.moveTo(x, y - r); g.bezierCurveTo(x + r * 1.3, y - r * 0.1, x + r * 0.7, y + r * 0.9, x, y + r * 0.35);
+    g.bezierCurveTo(x - r * 0.7, y + r * 0.9, x - r * 1.3, y - r * 0.1, x, y - r); g.closePath();
+  } else { // ♣
+    g.arc(x, y - r * 0.45, r * 0.38, 0, 7); g.moveTo(x + r * 0.83, y + r * 0.1); g.arc(x + r * 0.45, y + r * 0.1, r * 0.38, 0, 7);
+    g.moveTo(x - r * 0.07, y + r * 0.1); g.arc(x - r * 0.45, y + r * 0.1, r * 0.38, 0, 7);
+  }
+  g.moveTo(x - r * 0.08, y + r * 0.2); g.lineTo(x + r * 0.08, y + r * 0.2); g.lineTo(x + r * 0.3, y + r); g.lineTo(x - r * 0.3, y + r); g.closePath();
+}
+function suitGlyph(x, y, size, suit, col, rot = 0) {
+  g.save(); g.translate(x, y); g.rotate(rot); suitPath(0, 0, size, suit); paper(col); g.restore();
+}
+const SUITS = ["♠", "♥", "♦", "♣"];
+
+// ---------- scenes ----------
+function bg(L) { g.fillStyle = L.bg; g.fillRect(0, 0, W, H); }
+function stars(t, n, seed, cols = PAL) {
+  for (let i = 0; i < n; i++) {
+    let x = rnd(i, seed + 1) * W, y = lerp(BAR + 40, H - BAR - 40, rnd(i, seed + 2));
+    if (x > 740 && x < 1180) x += x < 960 ? -340 : 340;
+    starPath(x + wob(t, i + seed), y + Math.sin(twelve(t) + i) * 8, 14 + rnd(i, seed + 3) * 30, Math.sin(twelve(t) * 0.5 + i) * 0.3, i);
+    paper(cols[i % cols.length], 0.5);
+  }
+}
+
+function sTitle(t) { bg(LOOK.title); stars(t, 16, 3); snow(t, 14, CREAM, 30); key(300, 760, 1.2, YEL, Math.sin(twelve(t) * 0.8) * 0.3 - 0.3); }
+
+function sFall(t, s) {
+  bg(LOOK.fall);
+  // things floating up past us (we are falling)
+  const items = [(x, y, k) => teacup(x, y, 0.8, PINK, k), (x, y, k) => clock(x, y, 50, YEL, t), (x, y, k) => key(x, y, 0.9, SKY, k),
+    (x, y, k) => teapot(x, y, 0.6, CORAL, k), (x, y, k) => { g.save(); g.translate(x, y); g.rotate(k); g.beginPath(); g.roundRect(-40, -56, 80, 112, 8); paper(CREAM); suitGlyph(0, 0, 60, SUITS[Math.floor(Math.abs(k * 10)) % 4], RED); g.restore(); },
+    (x, y, k) => { starPath(x, y, 34, k, 3); paper(MINT); }];
+  const u = twelve(t) - s.a;
+  for (let i = 0; i < 12; i++) {
+    const side = i % 2 ? 1 : -1, x = 960 + side * (300 + rnd(i, 61) * 520);
+    const y = H + 120 - ((u * (90 + rnd(i, 62) * 60) + rnd(i, 63) * 1400) % 1400);
+    items[i % items.length](x, y, Math.sin(u * 0.6 + i) * 0.6);
+  }
+  girl(1480, 700, 1.25, t, SKY, "fall");
+}
+
+function sChorus(t, s, roses = false) {
+  bg(roses ? LOOK.roses : LOOK.chorus);
+  bunting(t, 105, 50);
+  const bt = beat(t), u = t - s.a;
+  if (roses) {
+    // painting the roses red: white roses turn red one by one on the beat
+    for (let i = 0; i < 14; i++) {
+      const side = i < 7 ? -1 : 1, k = i % 7, x = side < 0 ? 70 + k * 85 : W - 70 - k * 85, y = 950 - (k % 2) * 60;
+      const red = bt.i - Math.floor(s.a / CFG.spb) - 4 > i * 2;
+      g.fillStyle = "#2f8a52"; g.beginPath(); g.arc(x, y + 30, 46, 0, 7); g.fill();
+      rose(x, y, 30, red ? RED : WHITE);
+    }
+  }
+  confetti(t, 26, 80, roses ? 7 : 2);
+  const cols = [SKY, RED, YEL, MINT], X = [210, 520, 1400, 1710];
+  X.forEach((x, i) => soldier(x, roses ? 700 : 760, 1.05, t, roses ? [LILAC, RED, CORAL, MINT][i] : cols[i], SUITS[i], i));
+}
+
+function sFlash(t, s) {
+  const bt = beat(t), bar = Math.floor((t - s.a) / (CFG.spb * 4));
+  g.fillStyle = PAL[(bar + 2) % PAL.length]; g.fillRect(0, 0, W, H);
+  // a suit pops on every beat, alternating sides; a ring of stars
+  for (let k = 0; k < 4; k++) {
+    const i = bt.i - k; if (i < 0) continue;
+    const age = (t - (CFG.beat0 + i * CFG.spb)) / (CFG.spb * 4);
+    if (age < 0 || age > 1) continue;
+    const side = i % 2 ? 1 : -1, x = 960 + side * (420 + (i % 3) * 120), y = 300 + (i % 4) * 140;
+    let c = PAL[(i + bar + 4) % PAL.length];
+    if (c === PAL[(bar + 2) % PAL.length]) c = i % 2 ? NAVY : CREAM;   // never the same colour as the background
+    suitGlyph(x, y, 260 * back(age * 3) * (1 - age * 0.3), SUITS[i % 4], c, Math.sin(i) * 0.3);
+  }
+  stars(t, 10, 17, [CREAM, NAVY]);
+}
+
+function sTea(t, s) {
+  bg(LOOK.tea);
+  bunting(t, 105, 40);
+  // long table, cups hopping in turn, teapot pouring, a little paper Christmas tree
+  g.beginPath(); g.rect(0, 830, W, 160); paper(CREAM, 1.2);
+  g.fillStyle = PINK; for (let x = 0; x < W; x += 60) { g.beginPath(); g.arc(x + 30, 830, 30, 0, Math.PI); g.fill(); }
+  const bt = beat(twelve(t));
+  const cups = [[180, PINK], [400, YEL], [600, SKY], [1320, LILAC], [1520, CORAL], [1740, PINK]];
+  cups.forEach(([x, c], i) => { const on = bt.i % cups.length === i; teacup(x, 780 - (on ? bt.hop * 60 : 0), 0.9, c, on ? Math.sin(bt.f * 6) * 0.2 : 0); });
+  teapot(300, 520, 1, CORAL, -0.3 + Math.sin(twelve(t)) * 0.05);
+  // tree
+  g.beginPath(); g.moveTo(1600, 420); g.lineTo(1700, 640); g.lineTo(1500, 640); g.closePath(); g.moveTo(1600, 480); g.lineTo(1720, 720); g.lineTo(1480, 720); g.closePath(); paper("#2f9e63");
+  starPath(1600, 410, 26, 0, 1); paper(YEL, 0.5);
+  [[1570, 560, RED], [1630, 600, SKY], [1560, 680, YEL], [1650, 690, PINK]].forEach(([x, y, c]) => { g.beginPath(); g.arc(x, y, 11, 0, 7); g.fillStyle = c; g.fill(); });
+}
+
+function sDoors(t, s) {
+  bg(LOOK.doors);
+  const u = t - s.a, barLen = CFG.spb * 4, bar = Math.floor(u / barLen);
+  const xs = [120, 360, 600, 1320, 1560, 1800];
+  xs.forEach((x, i) => {
+    const col = PAL[i % PAL.length];
+    const open = clamp((u - (i * 2 + 1) * barLen) / barLen) * (1 - clamp((u - (i * 2 + 7) * barLen) / barLen));
+    const w = 180, h = 380, y = 560;
+    // what is behind the door: a star of the next colour
+    g.fillStyle = NAVY; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, [90, 90, 0, 0]); g.fill();
+    starPath(x, y, 54, twelve(t), i); paper(PAL[(i + 3) % PAL.length], 0.4);
+    g.save(); g.translate(x - w / 2, 0); g.scale(Math.cos(open * Math.PI * 0.45), 1); g.translate(-(x - w / 2), 0);
+    g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, [90, 90, 0, 0]); paper(col);
+    g.fillStyle = YEL; g.beginPath(); g.arc(x + w / 2 - 30, y + 20, 12, 0, 7); g.fill();
+    g.restore();
+  });
+  // the white rabbit's pocket watch swings across the top
+  clock(960 + Math.sin(twelve(t) * 1.1) * 500, 230, 60, CORAL, t);
+  confetti(t, 10, 50, 13);
+}
+
+function sNight(t, s) {
+  bg(LOOK.night);
+  stars(t, 22, 29);
+  // grinning crescent moon (an original take on the cat's smile)
+  const x = 960, y = 260;
+  g.beginPath(); g.arc(x, y, 120, 0.1 * Math.PI, 0.9 * Math.PI); g.arc(x, y - 40, 120, 0.82 * Math.PI, 0.18 * Math.PI, true); g.closePath(); paper(YEL);
+  g.fillStyle = NAVY; for (let i = 0; i < 7; i++) g.fillRect(x - 84 + i * 26, y + 60 + Math.sin(i / 6 * Math.PI) * 24, 4, 24);
+  g.fillStyle = MINT; g.beginPath(); g.ellipse(x - 60, y - 40, 20, 12, 0, 0, 7); g.ellipse(x + 60, y - 40, 20, 12, 0, 0, 7); g.fill();
+  g.fillStyle = NAVY; g.fillRect(x - 63, y - 52, 6, 24); g.fillRect(x + 57, y - 52, 6, 24);
+  snow(t, 22, CREAM, 36);
+}
+
+function sFinal(t, s) {
+  bg(LOOK.final);
+  bunting(t, 100, 45);
+  const bt = beat(t), u = t - s.a;
+  // the big layered paper heart, pulsing on the beat
+  const p = 1 + Math.pow(1 - bt.f, 3) * 0.06;
+  [[150, PINK], [118, YEL], [86, MINT], [56, SKY], [28, CREAM]].forEach(([r, c], k) => { heartPath(960, 330 + k * 4, r * p * ease(u / 1.2 - k * 0.15)); paper(c, 1); });
+  confetti(t, 40, 110, 31, 1);
+  const X = [170, 420, 1500, 1750];
+  X.forEach((x, i) => soldier(x, 770, 1, t, [SKY, RED, YEL, MINT][i], SUITS[i], i));
+  girl(700, 820, 0.95, t, PINK, "dance", 1); girl(1220, 820, 0.95, t, SKY, "dance", 0);
+}
+
+function sOutro(t, s) {
+  bg(LOOK.outro);
+  bunting(t, 105, 45);
+  stars(t, 12, 41);
+  snow(t, 12, CREAM, 34);
+  confetti(t, 22, 70, 47);
+  const X = [160, 400, 1520, 1760];
+  X.forEach((x, i) => soldier(x, 770, 1, t, [SKY, RED, YEL, MINT][i], SUITS[i], i));
+  girl(640, 820, 0.95, t, PINK, "dance", 1); girl(1280, 820, 0.95, t, YEL, "wave", 0);
+  const u = t - s.a, endAt = 251.5 - s.a - 9;
+  typed("Merry Christmas", 960, 330, 88, u - endAt, 0.09, CREAM, "center", 1, LOOK.outro.bg);
+}
+
+const DRAW = { title: sTitle, fall: sFall, chorus: (t, s) => sChorus(t, s, false), flash: sFlash, tea: sTea,
+  roses: (t, s) => sChorus(t, s, true), doors: sDoors, night: sNight, final: sFinal, outro: sOutro };
+
+// ---------- typewriter lyrics (same engine as 結び) ----------
+function typed(str, x, y, size, u, per, col, align = "left", alpha = 1, edge = null) {
+  if (u <= 0) return 0;
+  const chars = [...str];
+  g.save(); g.font = `700 ${size}px ${TYPE}`; g.textBaseline = "middle";
+  const ws = chars.map((c) => g.measureText(c).width * 1.06);
+  const total = ws.reduce((a, b) => a + b, 0);
+  let cx = align === "center" ? x - total / 2 : align === "right" ? x - total : x;
+  const n = Math.min(chars.length, Math.floor(u / per) + 1);
+  for (let i = 0; i < n; i++) {
+    const k = i * 7.3 + size;
+    if (edge) { g.globalAlpha = alpha; g.strokeStyle = edge; g.lineWidth = size * 0.18; g.lineJoin = "round"; g.strokeText(chars[i], cx, y); }
+    g.globalAlpha = alpha * (0.86 + rnd(k, 1) * 0.14); g.fillStyle = col;
+    g.fillText(chars[i], cx + (rnd(k, 2) - 0.5) * 2, y + (rnd(k, 3) - 0.5) * 3);
+    g.globalAlpha = alpha * 0.22; g.fillText(chars[i], cx + 1.5, y + 1);
+    cx += ws[i];
+  }
+  g.restore();
+  return total;
+}
+const BREAK_AFTER = new Set([..."はがをにでとのもへやねよかて、。」』)"]);
+const NO_START = new Set([..."はがをにでとのもへやねよかてらっゃゅょぁぃぅぇぉんー、。」』)"]);
+function splitWord(w, max) {
+  const cs = [...w];
+  if (cs.length <= max + 3) return [w];   // keep a phrase whole unless it is really long (font shrinks to fit instead)
+  let best = -1, bestD = 1e9, quotes = 0;
+  for (let i = 1; i < cs.length; i++) {
+    if (cs[i - 1] === '"') quotes++;
+    const after = BREAK_AFTER.has(cs[i - 1]) || (cs[i - 1] === '"' && quotes % 2 === 0);
+    const before = cs[i] === "「" || cs[i] === "『" || (cs[i] === '"' && quotes % 2 === 0);
+    if ((after || before) && !NO_START.has(cs[i]) && i >= 3 && cs.length - i >= 3) { const d = Math.abs(i - cs.length / 2); if (d < bestD) { bestD = d; best = i; } }
+  }
+  if (best < 0) best = Math.ceil(cs.length / 2);
+  return [...splitWord(cs.slice(0, best).join(""), max), ...splitWord(cs.slice(best).join(""), max)];
+}
+function pieces(text, max = 10) {
+  const words = text.split(/[\s　]+/).filter(Boolean).flatMap((w) => splitWord(w, max));
+  const m = [];
+  for (const w of words) { if (m.length && [...m[m.length - 1]].length + 1 + [...w].length <= max) m[m.length - 1] += " " + w; else m.push(w); }
+  return m;
+}
+/** Lyric height per scene: always in empty space beside / above the picture. */
+const LYRIC_Y = { title: 330, fall: 320, chorus: 400, flash: 330, tea: 330, roses: 400, doors: 330, night: 520, final: 330, outro: 330 };
+const WIPE = 0.6, LINGER = 1.2;
+CFG.lines.forEach((L, i, a) => { L.gone = Math.min(L.end + LINGER, a[i + 2] ? a[i + 2].t - 0.05 : Infinity); });
+function drawLyric(L, idx, t, look) {
+  const fadeOut = smooth((L.gone - t) / 0.6);
+  if (fadeOut <= 0 || t < L.t) return;
+  const chorus = L.kind === "chorus";
+  let size = L.final ? 74 : chorus ? 72 : 64;
+  const ps = pieces(L.text, 10);
+  const nChars = [...L.text].length;
+  const per = clamp((L.end - L.t) * 0.35 / nChars, 0.035, 0.09);
+  const side = idx % 2;
+  g.font = `700 ${size}px ${TYPE}`;
+  let widths = ps.map((p) => [...p].reduce((a, c) => a + g.measureText(c).width * 1.06, 0));
+  let step = size * 0.55, blockW = Math.max(...widths.map((w, i) => w + i * step));
+  // never reach into the dancers' centre: shrink long lines to fit the side zone
+  const MAXW = 680;
+  if (blockW > MAXW) { const k = MAXW / blockW; size = Math.floor(size * k); widths = widths.map((w) => w * k); step *= k; blockW = MAXW; }
+  const x0 = side ? Math.min(W - 110 - blockW, 1260) : 110;
+  const lh = size * 1.32, y0 = (LYRIC_Y[sceneAt(L.t).name] ?? 330) - ((ps.length - 1) * lh) / 2;
+  let used = 0;
+  ps.forEach((p, i) => { typed(p, x0 + i * step, y0 + i * lh, size, t - L.t - used * per, per, look.txt, "left", fadeOut, look.edge); used += [...p].length; });
+}
+
+// ---------- film finish ----------
+let grain = null;
+function makeGrain() {
+  grain = document.createElement("canvas"); grain.width = grain.height = 256;
+  const gg = grain.getContext("2d"), im = gg.createImageData(256, 256);
+  for (let i = 0; i < 256 * 256; i++) { const v = rnd(i, 99) * 255; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; }
+  gg.putImageData(im, 0, 0);
+}
+function finish(t) {
+  if (!grain) makeGrain();
+  g.save(); g.globalAlpha = 0.06; g.globalCompositeOperation = "overlay";
+  const ox = Math.floor(rnd(Math.floor(t * 12), 5) * 256), oy = Math.floor(rnd(Math.floor(t * 12), 6) * 256);
+  g.translate(-ox, -oy); g.fillStyle = g.createPattern(grain, "repeat"); g.fillRect(0, 0, W + 256, H + 256); g.restore();
+  const v = g.createRadialGradient(960, 540, 500, 960, 540, 1150);
+  v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(20,0,30,0.25)");
+  g.fillStyle = v; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#000"; g.fillRect(0, 0, W, BAR); g.fillRect(0, H - BAR, W, BAR);
+}
+
+// ---------- frame ----------
+function draw(t) {
+  const s = sceneAt(t), i = SCENES.indexOf(s), prev = SCENES[i - 1];
+  const w = (t - s.a) / WIPE;
+  if (prev && w < 1) {
+    DRAW[prev.name](t, prev);
+    const edge = lerp(-300, W + 40, ease(w));
+    g.save(); g.beginPath(); g.rect(0, 0, Math.max(0, edge), H); g.clip(); DRAW[s.name](t, s); g.restore();
+    const bands = [PAL[i % PAL.length], PAL[(i + 2) % PAL.length], PAL[(i + 4) % PAL.length]];   // a stripe of colour blocks
+    bands.forEach((c, k) => { g.fillStyle = c; g.fillRect(edge + k * 90, 0, 90, H); });
+  } else DRAW[s.name](t, s);
+
+  if (t < 13) {   // small, clean title typed like the lyrics
+    const a = smooth((12.6 - t) / 0.6);
+    typed(CFG.title.main, 960, 470, 150, t - 1.0, 0.3, CREAM, "center", a, NAVY);
+    typed(CFG.title.sub, 960, 610, 48, t - 2.0, 0.12, PINK, "center", a, NAVY);
+  }
+  if (!NO_TEXT) CFG.lines.forEach((L, k) => { if (t >= L.t && t <= L.gone) drawLyric(L, k, t, LOOK[sceneAt(t).name]); });
+  finish(t);
+  const fin = clamp(t / 0.6), fout = clamp((251.4 - t) / 1.5);
+  if (fin < 1 || fout < 1) { g.fillStyle = `rgba(0,0,0,${1 - Math.min(fin, fout)})`; g.fillRect(0, 0, W, H); }
+}
+
+const q = new URLSearchParams(location.search);
+const NO_TEXT = q.has("play") && !window.MV_CFG;
+window.draw = draw;
+window.frameJpeg = (t, quality = 0.92) => { draw(t); return cv.toDataURL("image/jpeg", quality); };
+if (q.has("t")) draw(Number(q.get("t")));
+if (q.has("play")) { const st = performance.now() - Number(q.get("play") || 0) * 1000; const loop = () => { draw((performance.now() - st) / 1000); requestAnimationFrame(loop); }; loop(); }
+</script>
+</body>
+</html>

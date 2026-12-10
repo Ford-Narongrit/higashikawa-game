@@ -40,3 +40,18 @@ CRF=14 node tools/mv/render.mjs "$PWD/tools/mv/musubi/render.html" tools/mv/priv
 # แล้วบีบแบบ 2-pass เหมือนด้านบน (1500k) → ~42MB
 ```
 - ภาพนิ่ง: เปิด `musubi/render.html?t=47` · ดูสด: `?play`
+
+---
+
+## MV เพลง 恋 แบบกระดาษตัดสีสด (`koi/`) — การแสดง 1 (เปิดงาน)
+กฎเดียวกับ 結び: ชื่อเพลงเล็กสะอาด (ไม่มี Performance) · เนื้อเพลงตามเวลา lrclib นำเสียงร้อง 0.1 วิ พิมพ์เร็วแล้วค้าง 1.2 วิ สลับซ้าย/ขวา ไม่ทับกัน ไม่ตัดคำ (ยาวเกิน → ย่อขนาดตัวอักษร) · แถบดำบนล่าง · ปัดสีเปลี่ยนฉาก · ตรงกลางโล่งให้คนเต้น
+ต่างกัน: สีลูกกวาด (ชมพู/ส้ม/เหลือง/มิ้นต์/ฟ้า/ม่วง) เพราะเป็นเพลงเปิดงาน · ธีม Alice กระดาษตัด (ตัวละครออกแบบเอง) + คริสต์มาสนิดๆ
+ฉาก: title → fall (ตกหลุม) → chorus (ทหารไพ่เต้น) → flash (ดอกไพ่เด้งตามจังหวะ) → tea (งานเลี้ยงน้ำชา) → roses (ระบายกุหลาบแดง) → doors (ประตูเปิดทีละห้อง) → night (พระจันทร์ยิ้ม) → final (หัวใจใหญ่) → outro (ทุกคนเต้น + Merry Christmas)
+
+```bash
+mkdir -p tools/mv/private/koi   # song.mp3 = bucket music ช่อง show1
+curl https://lrclib.net/api/get/39040501 -o tools/mv/private/koi/lrc.json
+python3 tools/mv/koi/build_cfg.py tools/mv/private/koi/lrc.json tools/mv/private/koi/cfg.json
+CRF=14 node tools/mv/render.mjs "$PWD/tools/mv/koi/render.html" tools/mv/private/koi/cfg.json tools/mv/private/koi/song.mp3 tools/mv/private/koi/master.mp4
+# 2-pass ที่ 1250k (เพลงยาว 4:12) → ~44MB
+```
