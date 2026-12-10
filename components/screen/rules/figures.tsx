@@ -1,10 +1,10 @@
 "use client";
 // ตัวละครแบบง่ายสำหรับภาพอธิบายกติกา (SVG, จุดอ้างอิง = ตรงกลางใต้เท้า)
-import type { ReactNode } from "react";
-import { motion } from "framer-motion";
+import { useState, type ReactNode } from "react";
+import { motion, useAnimationFrame } from "framer-motion";
 
 export const SKIN = "#f6d2b0";
-export const CHAIR = "#3b308f";
+export const CHAIR = "#ffd24a";
 export const STAFF = "#475569";
 /** Team colours (♠ ♥ ♦ ♣) — same as the teams table. */
 export const TEAM_COLORS = ["#2563eb", "#dc2626", "#eab308", "#16a34a"];
@@ -134,7 +134,7 @@ export function Chair({ color = CHAIR, opacity = 1, size = 1 }: { color?: string
 export function Staff({ badge, children, size = 1 }: { badge: string; children?: ReactNode; size?: number }) {
   return (
     <g>
-      <Person color={STAFF} />
+      <Person color={STAFF} size={size} />
       <rect x={-16} y={-80} width={32} height={20} rx={4} fill="white" />
       <text y={-65} textAnchor="middle" fontSize={15} fontWeight={900} fill="#0f172a">
         {badge}
@@ -207,4 +207,22 @@ export function ring(n: number, cx: number, cy: number, rx: number, ry: number, 
     const a = offset + (i / n) * Math.PI * 2;
     return { x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a), a };
   });
+}
+
+/**
+ * Painter's order for a scene in perspective: items further back (smaller y) are drawn first so the
+ * nearer ones overlap them. Re-sorted every frame for things that move; returns item indices.
+ */
+export function useDepthOrder(n: number, yAt: (i: number) => number) {
+  const [order, setOrder] = useState(() => Array.from({ length: n }, (_, i) => i));
+  useAnimationFrame(() => {
+    const next = Array.from({ length: n }, (_, i) => i).sort((a, b) => yAt(a) - yAt(b) || a - b);
+    setOrder((prev) => (prev.length === next.length && prev.every((v, k) => v === next[k]) ? prev : next));
+  });
+  return order;
+}
+
+/** Same, for still scenes: sort once by y (ties keep the given order, e.g. chair before its sitter). */
+export function byDepth<T>(items: T[], y: (t: T) => number): T[] {
+  return items.map((t, i) => ({ t, i })).sort((a, b) => y(a.t) - y(b.t) || a.i - b.i).map((x) => x.t);
 }

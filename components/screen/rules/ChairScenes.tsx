@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useTime, useTransform } from "framer-motion";
 import { Furi } from "@/components/Furi";
 import { copy } from "@/lib/copy";
-import { Bubble, Chair, MIXED, Notes, Person, ring, TEAM_COLORS } from "./figures";
+import { Bubble, byDepth, Chair, MIXED, Notes, Person, ring, TEAM_COLORS, useDepthOrder } from "./figures";
 
 const g1 = copy.rules.game1;
 const CX = 800;
@@ -33,27 +33,16 @@ export function useCycle(n: number, ms: number) {
 
 const RING_VIEW = "260 150 1080 480";
 const CHAIRS = 6;
-const chairRing = ring(CHAIRS, CX, CY + 40, 190, 70, Math.PI / 6);
-const walkRing = (offset: number) => ring(CHAIRS + 1, CX, CY + 60, 430, 150, offset);
-
-function ChairsInRing({ n = CHAIRS }: { n?: number }) {
-  return (
-    <>
-      {chairRing.slice(0, n).map((p, i) => (
-        <g key={i} transform={`translate(${p.x} ${p.y})`}>
-          <Chair size={K} />
-        </g>
-      ))}
-    </>
-  );
-}
+// chairs in one row (a ring of tall soldiers hid each other); the walkers circle around the row
+const chairRing = Array.from({ length: CHAIRS }, (_, i) => ({ x: CX + (i - (CHAIRS - 1) / 2) * 150, y: CY + 70, a: 0 }));
+const walkRing = (offset: number) => ring(CHAIRS + 1, CX, CY + 60, 560, 165, offset);
 
 // 0 — music plays, walk around the chairs
 function Walker({ i, n }: { i: number; n: number }) {
   const time = useTime();
   const angle = (t: number) => t / 2200 + (i / n) * Math.PI * 2;
-  const x = useTransform(time, (t) => CX + 430 * Math.cos(angle(t)));
-  const y = useTransform(time, (t) => CY + 60 + 150 * Math.sin(angle(t)) - Math.abs(Math.sin(t / 160 + i)) * 10);
+  const x = useTransform(time, (t) => CX + 560 * Math.cos(angle(t)));
+  const y = useTransform(time, (t) => CY + 60 + 165 * Math.sin(angle(t)) - Math.abs(Math.sin(t / 160 + i)) * 10);
   return (
     <motion.g style={{ x, y }}>
       <Person size={K} color={MIXED[i % MIXED.length]} />
@@ -62,12 +51,23 @@ function Walker({ i, n }: { i: number; n: number }) {
 }
 
 function Walk() {
+  const time = useTime();
+  const N = CHAIRS + 1;
+  // chairs 0..CHAIRS-1, walkers after; nearer (lower on screen) is drawn on top
+  const order = useDepthOrder(CHAIRS + N, (k) =>
+    k < CHAIRS ? chairRing[k].y : CY + 60 + 165 * Math.sin(time.get() / 2200 + ((k - CHAIRS) / N) * Math.PI * 2),
+  );
   return (
     <Svg viewBox={RING_VIEW}>
-      <ChairsInRing />
-      {Array.from({ length: CHAIRS + 1 }, (_, i) => (
-        <Walker key={i} i={i} n={CHAIRS + 1} />
-      ))}
+      {order.map((k) =>
+        k < CHAIRS ? (
+          <g key={`c${k}`} transform={`translate(${chairRing[k].x} ${chairRing[k].y})`}>
+            <Chair size={K} />
+          </g>
+        ) : (
+          <Walker key={`w${k}`} i={k - CHAIRS} n={N} />
+        ),
+      )}
       <Notes x={CX} y={300} />
     </Svg>
   );
@@ -80,8 +80,23 @@ function Sit() {
   const from = walkRing(-Math.PI / 2);
   return (
     <Svg viewBox={RING_VIEW}>
-      <ChairsInRing />
-      {from.map((p, i) => {
+      {byDepth(
+        [
+          ...chairRing.map((c, i) => ({ chair: i, y: c.y })),
+          ...from.map((p, i) => ({ person: i, y: stopped ? (i === CHAIRS ? CY + 230 : chairRing[i].y) : p.y })),
+        ],
+        (it) => it.y,
+      ).map((it) => {
+        if ("chair" in it) {
+          const c = chairRing[it.chair as number];
+          return (
+            <g key={`c${it.chair}`} transform={`translate(${c.x} ${c.y})`}>
+              <Chair size={K} />
+            </g>
+          );
+        }
+        const i = it.person as number;
+        const p = from[i];
         const left = i === CHAIRS;
         const target = left ? { x: CX, y: CY + 230 } : { x: chairRing[i].x - 4, y: chairRing[i].y };
         return (
@@ -126,10 +141,14 @@ function Sit() {
 function Out() {
   return (
     <Svg viewBox={RING_VIEW}>
-      <ChairsInRing />
-      {chairRing.map((p, i) => (
-        <g key={i} transform={`translate(${p.x - 4} ${p.y})`}>
-          <Person size={K} color={MIXED[i]} sitting />
+      {byDepth(chairRing.map((p, i) => ({ p, i })), (it) => it.p.y).map(({ p, i }) => (
+        <g key={i}>
+          <g transform={`translate(${p.x} ${p.y})`}>
+            <Chair size={K} />
+          </g>
+          <g transform={`translate(${p.x - 4} ${p.y})`}>
+            <Person size={K} color={MIXED[i]} sitting />
+          </g>
         </g>
       ))}
       <motion.g
@@ -156,7 +175,7 @@ function Fewer() {
   return (
     <Svg viewBox={RING_VIEW}>
       <AnimatePresence>
-        {spots.map((p, i) => (
+        {byDepth(spots.map((p, i) => ({ p, i })), (it) => it.p.y).map(({ p, i }) => (
           <motion.g
             key={i}
             initial={{ opacity: 0, x: p.x, y: p.y }}
@@ -215,7 +234,7 @@ function Rounds() {
       {TEAM_COLORS.map((c, i) => (
         <MiniCircle key={c} x={200 + (i % 2) * 330} y={250 + Math.floor(i / 2) * 260} color={c} chairs={3} people={5} />
       ))}
-      <text x={365} y={630} textAnchor="middle" fontSize={44} fontWeight={900} fill="#1b1424">
+      <text x={365} y={630} textAnchor="middle" fontSize={44} fontWeight={900} fill="#fff7e6">
         {g1.roundsTeam}
       </text>
       <motion.text
@@ -247,7 +266,7 @@ function Rounds() {
           </motion.g>
         ))}
       </g>
-      <text x={1250} y={630} textAnchor="middle" fontSize={44} fontWeight={900} fill="#1b1424">
+      <text x={1250} y={630} textAnchor="middle" fontSize={44} fontWeight={900} fill="#fff7e6">
         {g1.roundsAll}
       </text>
     </Svg>

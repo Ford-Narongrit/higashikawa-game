@@ -12,8 +12,8 @@ import {
 } from "framer-motion";
 import { Furi } from "@/components/Furi";
 import { copy } from "@/lib/copy";
-import { Chair, MIXED, Notes, Person, ring } from "../rules/figures";
-import { BOOK_INK, hand, HOT, INDIGO } from "../book/Book";
+import { Chair, MIXED, Notes, Person, ring, useDepthOrder } from "../rules/figures";
+import { BOOK_INK, hand, HOT, NOTE, TEXT } from "../book/Book";
 
 const s1 = copy.stage.game1;
 const W = 1600;
@@ -93,6 +93,9 @@ export function DanceStage({ playing, round }: { playing: boolean; round: number
   });
 
   const frozen = started && !playing;
+  const order = useDepthOrder(CHAIRS + DANCERS, (k) =>
+    k < CHAIRS ? chairSpots[k].y : CY + 40 + 200 * Math.sin(clock.get() / 2600 + ((k - CHAIRS) / DANCERS) * Math.PI * 2),
+  );
   const teamRound = round <= 2;
 
   return (
@@ -100,7 +103,7 @@ export function DanceStage({ playing, round }: { playing: boolean; round: number
 
       {/* round label, top right of the page (the chapter title is on the book page) */}
       <div className="absolute -top-[13vh] right-0 z-10 flex items-center gap-[1vw]">
-        <span className="text-[2.2vw] [&_rt]:text-[0.45em]" style={{ ...hand, color: INDIGO }}>
+        <span className="text-[2.2vw] [&_rt]:text-[0.45em]" style={{ ...hand, color: NOTE }}>
           <Furi text={teamRound ? s1.teamRound : s1.allRound} />
         </span>
         <span
@@ -114,15 +117,16 @@ export function DanceStage({ playing, round }: { playing: boolean; round: number
       <div className="relative min-h-0 flex-1">
         <svg viewBox={`0 120 ${W} ${H - 120}`} className="h-full w-full">
           {!frozen && BEAMS.map((_, i) => <Beam key={i} clock={clock} i={i} />)}
-          {/* back half of the walkers is drawn behind the chairs by painting chairs first */}
-          {chairSpots.map((p, i) => (
-            <g key={i} transform={`translate(${p.x} ${p.y}) scale(1.6)`}>
-              <Chair />
-            </g>
-          ))}
-          {Array.from({ length: DANCERS }, (_, i) => (
-            <Dancer key={i} clock={clock} i={i} frozen={frozen} />
-          ))}
+          {/* painter's order: whoever is further back (higher up) is drawn first, nearer ones on top */}
+          {order.map((k) =>
+            k < CHAIRS ? (
+              <g key={`c${k}`} transform={`translate(${chairSpots[k].x} ${chairSpots[k].y}) scale(1.6)`}>
+                <Chair />
+              </g>
+            ) : (
+              <Dancer key={`d${k}`} clock={clock} i={k - CHAIRS} frozen={frozen} />
+            ),
+          )}
           <Notes x={CX} y={300} on={playing} />
         </svg>
       </div>
@@ -146,7 +150,7 @@ export function DanceStage({ playing, round }: { playing: boolean; round: number
             <motion.p
               key={started ? "dance" : "ready"}
               className="text-[5vw] font-black"
-              style={{ color: BOOK_INK, textShadow: `0.3vw 0.3vw 0 ${HOT}55` }}
+              style={{ color: TEXT, textShadow: `0.3vw 0.3vw 0 ${HOT}88` }}
               initial={{ y: 30, opacity: 0 }}
               animate={{ y: 0, opacity: 1, scale: started ? [1, 1.05, 1] : 1 }}
               exit={{ opacity: 0 }}

@@ -16,7 +16,7 @@ import { RulesView } from "./rules/RulesView";
 import { CreditsView } from "./credits/CreditsView";
 import { DanceStage } from "./stage/DanceStage";
 import { TimerStage } from "./stage/TimerStage";
-import { BOOK_INK, BOOK_PAGES, BookPage, hand, HOT, INDIGO, PageTurner } from "./book/Book";
+import { BOOK_INK, BOOK_PAGES, BookPage, hand, HOT, INDIGO, NOTE, PageTurner, TEXT } from "./book/Book";
 
 /** Page numbers of the storybook: join 1 · teams 2 · rules1 steps · game1 · rules2 steps · game2. */
 const R1 = copy.rules.game1.steps.length;
@@ -183,7 +183,7 @@ export function JoinView({ players }: { players: ScreenPlayer[] }) {
           style={{ borderColor: BOOK_INK, boxShadow: `0.8vw 0.8vw 0 ${BOOK_INK}` }}
           dangerouslySetInnerHTML={{ __html: svg }}
         />
-        <p className="mt-[3vh] font-mono text-[1.6vw] font-bold" style={{ color: INDIGO }}>{url.replace(/^https?:\/\//, "")}</p>
+        <p className="mt-[3vh] font-mono text-[1.6vw] font-bold" style={{ color: NOTE }}>{url.replace(/^https?:\/\//, "")}</p>
       </div>
 
       <div className="flex h-full flex-col justify-center gap-[2.5vh]">
@@ -193,7 +193,7 @@ export function JoinView({ players }: { players: ScreenPlayer[] }) {
             initial={{ scale: 1.3, rotate: -6 }}
             animate={{ scale: 1, rotate: 0 }}
             className="text-[10vw] font-black leading-none tabular-nums"
-            style={{ color: BOOK_INK, textShadow: `0.4vw 0.4vw 0 ${HOT}` }}
+            style={{ color: TEXT, textShadow: `0.4vw 0.4vw 0 ${HOT}` }}
           >
             {players.length}
           </motion.span>

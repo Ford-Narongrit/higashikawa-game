@@ -6,7 +6,7 @@ import { Furi } from "@/components/Furi";
 import { copy } from "@/lib/copy";
 import type { GameState } from "@/lib/types";
 import { PocketWatch } from "../leaderboard/Wonderland";
-import { BOOK_INK, HOT, INDIGO } from "../book/Book";
+import { BOOK_INK, HOT, NOTE, TEXT } from "../book/Book";
 
 const s2 = copy.stage.game2;
 const g2 = copy.rules.game2;
@@ -75,7 +75,7 @@ export function TimerStage({ state }: { state: GameState }) {
             <motion.p
               key={phase}
               className={`font-black leading-tight ${phase === "end" ? "text-[7vw] text-red-500 [-webkit-text-stroke:0.2vw_white]" : "text-[4vw]"}`}
-              style={phase === "end" ? undefined : phase === "paused" ? { color: INDIGO } : { color: BOOK_INK }}
+              style={phase === "end" ? undefined : phase === "paused" ? { color: NOTE } : { color: TEXT }}
               initial={{ scale: phase === "end" ? 2 : 1, opacity: 0, y: phase === "end" ? 0 : 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}

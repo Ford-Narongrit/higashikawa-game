@@ -4,7 +4,7 @@ import { Furi } from "@/components/Furi";
 import { copy } from "@/lib/copy";
 import { CHAIR_SCENES } from "./ChairScenes";
 import { GESTURE_SCENES } from "./GestureScenes";
-import { BOOK_INK, hand, HOT, INDIGO } from "../book/Book";
+import { BOOK_INK, hand, HOT, INDIGO, NOTE } from "../book/Book";
 
 const GAMES = {
   rules1: { text: copy.rules.game1, scenes: CHAIR_SCENES, accent: HOT },
@@ -47,7 +47,7 @@ export function RulesView({ game, step }: { game: RulesGame; step: number }) {
           <p className="text-[3.5vw] font-black text-balance [&_rt]:text-[0.4em]">
             <Furi text={s.main} />
           </p>
-          <p className="text-[2.4vw] text-balance [&_rt]:text-[0.45em]" style={{ ...hand, color: INDIGO }}>
+          <p className="text-[2.4vw] text-balance [&_rt]:text-[0.45em]" style={{ ...hand, color: NOTE }}>
             <Furi text={s.sub} />
           </p>
         </div>

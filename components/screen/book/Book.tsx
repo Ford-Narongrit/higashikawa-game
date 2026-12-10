@@ -7,12 +7,15 @@ import { Furi } from "@/components/Furi";
 import { copy } from "@/lib/copy";
 
 export const BOOK_INK = "#1b1424";
-export const HOT = "#ff008c";
+export const HOT = "#ff4fa8";
 export const INDIGO = "#3b308f";
+/** Text on the (dark) pages: warm white, and sunny yellow for notes / narration. */
+export const TEXT = "#fff7e6";
+export const NOTE = "#ffd24a";
 /** Japanese handwriting font on the stage Mac (Klee), rounded gothic as fallback. */
 export const HAND = '"Klee", "Klee One", "Hiragino Maru Gothic ProN", sans-serif';
-/** Handwriting, made thick enough to read on a projector (Klee is thin: heaviest weight + an ink stroke). */
-export const hand = { fontFamily: HAND, fontWeight: 700, WebkitTextStroke: "0.045em currentColor" } as const;
+/** "Note" lettering: Klee was too thin for the projector, so notes use a heavy gothic (still tilted/coloured like notes). */
+export const hand = { fontFamily: '"Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif', fontWeight: 800 } as const;
 const HEAVY = '"Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif';
 
 type Chapter = { chapter: string; title: string; narration: string };
@@ -20,12 +23,13 @@ export type BookPageSpec = { chapter: Chapter; page: number; paper: string; blob
 
 /** Paper colour + wavy blob colours per chapter (aardvark-like pop palette). */
 export const BOOK_PAGES: Record<string, Omit<BookPageSpec, "page">> = {
-  join: { chapter: copy.book.join, paper: "#ffd24a", blob: "#faed8f", blob2: "#ffbf1f" },
-  teams: { chapter: copy.book.teams, paper: "#feb6fa", blob: "#ffdbfd", blob2: "#fd8ff3" },
-  rules1: { chapter: copy.book.game1, paper: "#a4f6f8", blob: "#ddfcfc", blob2: "#7eeaf0" },
-  game1: { chapter: copy.book.game1, paper: "#a4f6f8", blob: "#ddfcfc", blob2: "#7eeaf0" },
-  rules2: { chapter: copy.book.game2, paper: "#cfc5ff", blob: "#e9e3ff", blob2: "#b3a5ff" },
-  game2: { chapter: copy.book.game2, paper: "#cfc5ff", blob: "#e9e3ff", blob2: "#b3a5ff" },
+  // deep versions of the pop palette so the text and the demo stand out (Ford: the light pages were too bright)
+  join: { chapter: copy.book.join, paper: "#2b2470", blob: "#3a3192", blob2: "#4c41b8" },
+  teams: { chapter: copy.book.teams, paper: "#4f1240", blob: "#6a1a57", blob2: "#8f2176" },
+  rules1: { chapter: copy.book.game1, paper: "#0c4a52", blob: "#115e68", blob2: "#167d89" },
+  game1: { chapter: copy.book.game1, paper: "#0c4a52", blob: "#115e68", blob2: "#167d89" },
+  rules2: { chapter: copy.book.game2, paper: "#2f1f66", blob: "#3e2a84", blob2: "#5338a8" },
+  game2: { chapter: copy.book.game2, paper: "#2f1f66", blob: "#3e2a84", blob2: "#5338a8" },
 };
 
 /** Soft organic blobs in the corners of the page (the wavy shapes of the reference). */
@@ -63,13 +67,13 @@ export function BookPage({ spec, children, header = true }: { spec: BookPageSpec
   return (
     <div
       className="absolute inset-0 overflow-hidden"
-      style={{ background: spec.paper, color: BOOK_INK, ["--page" as string]: spec.paper } as CSSProperties}
+      style={{ background: spec.paper, color: TEXT, ["--page" as string]: spec.paper } as CSSProperties}
     >
       <Blobs a={spec.blob} b={spec.blob2} />
       {/* paper grain */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-[0.18] mix-blend-multiply"
-        style={{ backgroundImage: "radial-gradient(#00000022 0.06vw, transparent 0.07vw)", backgroundSize: "0.5vw 0.5vw" }}
+        className="pointer-events-none absolute inset-0 opacity-[0.25] mix-blend-screen"
+        style={{ backgroundImage: "radial-gradient(#ffffff22 0.06vw, transparent 0.07vw)", backgroundSize: "0.5vw 0.5vw" }}
       />
       {/* binding: shadow at the left edge, stacked page edges at the right */}
       <div className="pointer-events-none absolute inset-y-0 left-0 w-[4vw] bg-gradient-to-r from-black/25 to-transparent" />
@@ -86,7 +90,7 @@ export function BookPage({ spec, children, header = true }: { spec: BookPageSpec
             <h1 className="text-[4.2vw] font-black leading-[1.05] tracking-tight [&_rt]:text-[0.35em]" style={{ fontFamily: HEAVY }}>
               <Furi text={chapter.title} />
             </h1>
-            <p className="mt-[0.6vh] text-[2.4vw]" style={{ ...hand, color: INDIGO }}>
+            <p className="mt-[0.6vh] text-[2.2vw]" style={{ ...hand, color: NOTE }}>
               <Furi text={chapter.narration} />
             </p>
           </header>
@@ -94,7 +98,7 @@ export function BookPage({ spec, children, header = true }: { spec: BookPageSpec
         <div className="relative min-h-0 flex-1">{children}</div>
       </div>
       {/* page number + curled corner */}
-      <p className="absolute bottom-[2.2vh] right-[6vw] text-[2vw]" style={{ ...hand, color: INDIGO }}>
+      <p className="absolute bottom-[2.2vh] right-[6vw] text-[2vw]" style={{ ...hand, color: NOTE }}>
         {copy.book.page(spec.page)}
       </p>
       <div

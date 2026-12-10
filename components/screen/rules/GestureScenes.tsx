@@ -149,10 +149,10 @@ function Gesture() {
           animate={{ strokeDashoffset: C * (1 - left / 15) }}
           transition={{ duration: 0.9, ease: "linear" }}
         />
-        <text textAnchor="middle" dominantBaseline="central" y={-12} fontSize={96} fontWeight={900} fill="#1b1424">
+        <text textAnchor="middle" dominantBaseline="central" y={-12} fontSize={96} fontWeight={900} fill="#fff7e6">
           {left}
         </text>
-        <text textAnchor="middle" y={62} fontSize={34} fontWeight={700} fill="#3b308f">
+        <text textAnchor="middle" y={62} fontSize={34} fontWeight={700} fill="#ffd24a">
           {g2.seconds}
         </text>
       </g>
@@ -291,7 +291,7 @@ function GestureRounds() {
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: i * 0.6 }}
           className={`flex w-[30vw] flex-col items-center gap-[1.5vh] rounded-[2vw] py-[4vh] ${
-            i ? "bg-red-100 ring-[0.3vw] ring-red-500" : "bg-white ring-[0.3vw] ring-[#1b1424]"
+            i ? "bg-red-100 text-[#1b1424] ring-[0.3vw] ring-red-500" : "bg-white text-[#1b1424] ring-[0.3vw] ring-[#1b1424]"
           }`}
         >
           <p className="text-[4vw] font-black">
