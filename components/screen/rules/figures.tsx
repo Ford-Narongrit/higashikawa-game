@@ -12,15 +12,16 @@ export const MIXED = ["#2563eb", "#dc2626", "#eab308", "#16a34a", "#dc2626", "#2
 
 type Arms = "down" | "up" | "wave" | "point";
 
-/** Shadow-puppet ink + the page colour that shows through cut-outs (set by BookPage as --page). */
-export const INK = "#1b1424";
-const HOLE = { fill: "var(--page, #fffaf0)" } as const;
+/** Ink colour for outlines/legs, and the page colour that shows through (set by BookPage as --page). */
+export const INK = "#2a1f3d";
 const SUIT_OF: Record<string, string> = { "#2563eb": "♠", "#dc2626": "♥", "#eab308": "♦", "#16a34a": "♣" };
+/** Drawn ~20% bigger than the old figure so the soldiers read from the back of the hall. */
+const S = 1.2;
 
 /**
- * A card-soldier shadow puppet (same family as the 恋 MV): black card body with the suit cut out and
- * backed by the team colour, profile head with a crown, jointed arms, held on a rod from below.
- * Anchor = centre under the feet. Props kept from the old figure so every scene works unchanged.
+ * Card soldier — the same character as on the score page: a cream playing card with a coloured border
+ * and the suit, rosy face, team cap with a pompom. Anchor = centre under the feet.
+ * Props kept from the old figure so every rules scene works unchanged.
  */
 export function Person({
   color,
@@ -28,30 +29,32 @@ export function Person({
   dim = false,
   sitting = false,
   face = "smile",
+  size = 1,
 }: {
   color: string;
   arms?: Arms;
   dim?: boolean;
   sitting?: boolean;
   face?: "smile" | "sad" | "wow";
+  /** extra scale for scenes drawn zoomed out (chairs scenes, the dance) */
+  size?: number;
 }) {
   const suit = SUIT_OF[color] ?? "♥";
-  const lift = sitting ? 26 : 0;
-  const arm = (side: -1 | 1, rot: number | number[], delay = 0) => {
+  const c = dim ? "#9ca3af" : color;
+  // arm: pinned at the shoulder, pointing down; rotated outward (left +, right −)
+  const arm = (sx: number, sy: number, rot: number | number[], delay = 0) => {
     const shape = (
       <>
-        <rect x={side * 28 - 5} y={-100} width={10} height={30} rx={5} fill={INK} />
-        <rect x={side * 28 - 4.5} y={-74} width={9} height={28} rx={4.5} fill={INK} />
-        <circle cx={side * 28} cy={-44} r={7} fill={INK} />
+        <line x1={sx} y1={sy} x2={sx} y2={sy + 30} stroke={SKIN} strokeWidth={7} strokeLinecap="round" />
+        <circle cx={sx} cy={sy + 32} r={4.5} fill={SKIN} />
       </>
     );
-    // SVG-native rotation around the shoulder pin (exact pivot, no CSS transform-box surprises)
     return Array.isArray(rot) ? (
       <g>
         <animateTransform
           attributeName="transform"
           type="rotate"
-          values={rot.map((r) => `${r} ${side * 28} -98`).join(";")}
+          values={rot.map((r) => `${r} ${sx} ${sy}`).join(";")}
           dur="1.6s"
           begin={`${delay}s`}
           repeatCount="indefinite"
@@ -61,66 +64,64 @@ export function Person({
         {shape}
       </g>
     ) : (
-      <g transform={`rotate(${rot} ${side * 28} -98)`}>{shape}</g>
+      <g transform={`rotate(${rot} ${sx} ${sy})`}>{shape}</g>
     );
   };
+  const L = arms === "wave" ? [20, 150, 60, 170, 20] : arms === "up" ? 160 : 25;
+  const R = arms === "wave" ? [-20, -170, -60, -150, -20] : arms === "up" ? -160 : arms === "point" ? -100 : -25;
   return (
-    <g opacity={dim ? 0.35 : 1}>
-      {/* the puppeteer rocks it gently on its rod (pivot at the feet) */}
-      <animateTransform attributeName="transform" type="rotate" values="-2.5 0 0;2.5 0 0;-2.5 0 0" dur="2.4s" repeatCount="indefinite" />
-      {/* the puppeteer's rod */}
-      <line x1={0} y1={-60 + lift} x2={8} y2={90} stroke={INK} strokeWidth={2.5} opacity={0.75} />
-      {/* legs */}
-      {sitting ? (
-        <>
-          <rect x={-20} y={-36} width={36} height={10} rx={5} fill={INK} />
-          <rect x={6} y={-32} width={10} height={32} rx={5} fill={INK} />
-          <rect x={-20} y={-32} width={10} height={32} rx={5} fill={INK} />
-        </>
-      ) : (
-        <>
-          <rect x={-16} y={-44} width={11} height={44} rx={4} fill={INK} />
-          <rect x={5} y={-44} width={11} height={44} rx={4} fill={INK} />
-          <path d="M-16 -4 h14 l6 5 h-20z M5 -4 h14 l6 5 h-20z" fill={INK} />
-        </>
-      )}
-      <g transform={`translate(0 ${lift})`}>
-        {arms === "wave" ? (
+    <g opacity={dim ? 0.5 : 1}>
+      {/* a little bob, like the score-page soldiers */}
+      <animateTransform attributeName="transform" type="translate" values="0 0;0 -3;0 0" dur="1.6s" repeatCount="indefinite" />
+      <g transform={`scale(${S * size}) translate(-60 -162)`}>
+        {/* legs */}
+        {sitting ? (
           <>
-            {arm(-1, [20, 150, 60, 170, 20])}
-            {arm(1, [-20, -170, -60, -150, -20], 0.2)}
+            <path d="M48 128 h-24 v28" stroke={INK} strokeWidth={9} fill="none" strokeLinejoin="round" />
+            <path d="M72 128 h-24 v28" stroke={INK} strokeWidth={9} fill="none" strokeLinejoin="round" />
+            <ellipse cx={22} cy={160} rx={9} ry={4.5} fill="#111" />
+            <ellipse cx={46} cy={160} rx={9} ry={4.5} fill="#111" />
           </>
         ) : (
           <>
-            {arm(-1, arms === "up" ? 160 : 14)}
-            {arm(1, arms === "up" ? -160 : arms === "point" ? -100 : -14)}
+            <rect x={44} y={128} width={9} height={30} rx={3} fill={INK} />
+            <rect x={67} y={128} width={9} height={30} rx={3} fill={INK} />
+            <ellipse cx={47} cy={159} rx={9} ry={4.5} fill="#111" />
+            <ellipse cx={73} cy={159} rx={9} ry={4.5} fill="#111" />
           </>
         )}
-        {/* card body with the suit cut out (team colour behind it) */}
-        <rect x={-27} y={-106} width={54} height={70} rx={7} fill={INK} />
-        <rect x={-22} y={-101} width={44} height={60} rx={4} fill="none" stroke="var(--page, #fffaf0)" strokeWidth={1.6} />
-        <text x={0} y={-60} textAnchor="middle" fontSize={34} fill={dim ? "#9ca3af" : color}>
-          {suit}
-        </text>
-        {/* ruff */}
-        <path d="M-22 -106 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l4 6z" fill={INK} />
-        {/* head in profile + crown */}
-        <circle cx={0} cy={-128} r={17} fill={INK} />
-        <path d="M14 -134 L24 -126 L15 -122 L16 -116 L8 -113z" fill={INK} />
-        <path d="M-14 -140 v-16 l7 8 l7 -12 l7 12 l7 -8 v16z" fill={INK} />
-        <circle cx={7} cy={-131} r={2.6} style={HOLE} />
-        {face === "smile" && <path d="M8 -121 q4 3 8 -1" stroke="var(--page, #fffaf0)" strokeWidth={2} fill="none" />}
-        {face === "sad" && <path d="M8 -119 q4 -3 8 1" stroke="var(--page, #fffaf0)" strokeWidth={2} fill="none" />}
-        {face === "wow" && <circle cx={12} cy={-120} r={3} style={HOLE} />}
+        {/* arms */}
+        {arm(29, 76, L)}
+        {arm(91, 76, R, 0.2)}
+        {/* card body */}
+        <rect x={26} y={60} width={68} height={74} rx={7} fill="#fffdf6" stroke={c} strokeWidth={4} />
+        <rect x={32} y={66} width={56} height={62} rx={4} fill="none" stroke={c} strokeWidth={1.2} strokeDasharray="3 3" />
+        <text x={36} y={80} fontSize={12} fontWeight={900} fill={c} fontFamily="Georgia, serif">A</text>
+        <text x={84} y={124} fontSize={12} fontWeight={900} fill={c} fontFamily="Georgia, serif" textAnchor="end">A</text>
+        <text x={60} y={112} textAnchor="middle" fontSize={36} fill={c}>{suit}</text>
+        <path d="M38 60 Q44 68 50 60 Q56 68 62 60 Q68 68 74 60 Q80 68 84 60" fill="#fff" stroke="#e5e7eb" strokeWidth={1.5} />
+        {/* head */}
+        <circle cx={60} cy={42} r={18} fill={dim ? "#d4d4d8" : SKIN} />
+        <circle cx={53} cy={42} r={2.4} fill={INK} />
+        <circle cx={67} cy={42} r={2.4} fill={INK} />
+        <circle cx={49} cy={49} r={3.2} fill="#fda4af" opacity={0.7} />
+        <circle cx={71} cy={49} r={3.2} fill="#fda4af" opacity={0.7} />
+        {face === "smile" && <path d="M54 50 Q60 55 66 50" stroke={INK} strokeWidth={2} fill="none" strokeLinecap="round" />}
+        {face === "sad" && <path d="M54 53 Q60 48 66 53" stroke={INK} strokeWidth={2} fill="none" strokeLinecap="round" />}
+        {face === "wow" && <ellipse cx={60} cy={52} rx={3.5} ry={4.5} fill="#be123c" />}
+        {/* team cap with a pompom */}
+        <path d="M42 30 Q60 2 80 28 Z" fill={c} />
+        <rect x={40} y={26} width={42} height={7} rx={3.5} fill="#fff" />
+        <circle cx={66} cy={9} r={5} fill="#fff" />
       </g>
     </g>
   );
 }
 
 /** Side-view chair, seat at y = -44. */
-export function Chair({ color = CHAIR, opacity = 1 }: { color?: string; opacity?: number }) {
+export function Chair({ color = CHAIR, opacity = 1, size = 1 }: { color?: string; opacity?: number; size?: number }) {
   return (
-    <g opacity={opacity}>
+    <g opacity={opacity} transform={size !== 1 ? `scale(${size})` : undefined}>
       <rect x={-28} y={-48} width={56} height={10} rx={4} fill={color} />
       <rect x={18} y={-104} width={10} height={64} rx={4} fill={color} />
       <rect x={-26} y={-40} width={8} height={40} rx={3} fill={color} />
@@ -130,7 +131,7 @@ export function Chair({ color = CHAIR, opacity = 1 }: { color?: string; opacity?
 }
 
 /** Staff member with a name badge ("S1", "S2"…). */
-export function Staff({ badge, children }: { badge: string; children?: ReactNode }) {
+export function Staff({ badge, children, size = 1 }: { badge: string; children?: ReactNode; size?: number }) {
   return (
     <g>
       <Person color={STAFF} />
@@ -145,7 +146,7 @@ export function Staff({ badge, children }: { badge: string; children?: ReactNode
 
 /** Speech/thought bubble above a person, centred at (0, y). */
 export function Bubble({
-  y = -175,
+  y = -240,
   w = 90,
   h = 64,
   children,

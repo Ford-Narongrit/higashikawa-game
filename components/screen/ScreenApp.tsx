@@ -16,7 +16,7 @@ import { RulesView } from "./rules/RulesView";
 import { CreditsView } from "./credits/CreditsView";
 import { DanceStage } from "./stage/DanceStage";
 import { TimerStage } from "./stage/TimerStage";
-import { BOOK_INK, BOOK_PAGES, BookPage, HAND, HOT, INDIGO, PageTurner } from "./book/Book";
+import { BOOK_INK, BOOK_PAGES, BookPage, hand, HOT, INDIGO, PageTurner } from "./book/Book";
 
 /** Page numbers of the storybook: join 1 · teams 2 · rules1 steps · game1 · rules2 steps · game2. */
 const R1 = copy.rules.game1.steps.length;
@@ -174,7 +174,7 @@ export function JoinView({ players }: { players: ScreenPlayer[] }) {
   return (
     <div className="grid h-full grid-cols-[auto_1fr] items-center gap-[6vw] pl-[4vw]">
       <div className="relative flex flex-col items-center">
-        <p className="mb-[2vh] -rotate-3 whitespace-nowrap text-[2.4vw] font-bold" style={{ fontFamily: HAND, color: HOT }}>
+        <p className="mb-[2vh] -rotate-3 whitespace-nowrap text-[2.4vw] font-bold" style={{ ...hand, color: HOT }}>
           {copy.screen.scanTitle} ↓
         </p>
         {/* the invitation: the QR on a tilted white card with a hard ink shadow */}
@@ -183,7 +183,7 @@ export function JoinView({ players }: { players: ScreenPlayer[] }) {
           style={{ borderColor: BOOK_INK, boxShadow: `0.8vw 0.8vw 0 ${BOOK_INK}` }}
           dangerouslySetInnerHTML={{ __html: svg }}
         />
-        <p className="mt-[3vh] font-mono text-[1.4vw]" style={{ color: INDIGO }}>{url.replace(/^https?:\/\//, "")}</p>
+        <p className="mt-[3vh] font-mono text-[1.6vw] font-bold" style={{ color: INDIGO }}>{url.replace(/^https?:\/\//, "")}</p>
       </div>
 
       <div className="flex h-full flex-col justify-center gap-[2.5vh]">
@@ -235,7 +235,7 @@ export function TeamsView({ players, revealed }: { players: ScreenPlayer[]; reve
   return (
     <div className="flex h-full flex-col gap-[1.5vh]">
       {!revealed && (
-        <p className="-rotate-1 text-center text-[2.4vw]" style={{ fontFamily: HAND, color: HOT }}>
+        <p className="-rotate-1 text-center text-[2.4vw]" style={{ ...hand, color: HOT }}>
           {copy.screen.teamsWaiting}
         </p>
       )}

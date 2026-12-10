@@ -131,7 +131,7 @@ stage_videos id, slot ('show1'|'show2'|'other'), title, path (bucket private 'vi
 ### `/screen` (จอเวที) — แล็ปท็อปต่อโปรเจกเตอร์ 16:9 เต็มจอ
 เปลี่ยนมุมมองตาม `game_state.screen_view` ที่ Ford สั่งจาก `/admin`
 
-**หนังสือนิทาน (Ford 2026-12-10):** join / teams / rules1 / game1 / rules2 / game2 เป็นหน้าหนังสือเต็มจอ 「ひがしかわ ものがたり」 (`components/screen/book/Book.tsx`) · เปลี่ยนหน้า/เปลี่ยนขั้นกติกา = พลิกหน้า (`PageTurner`) · แต่ละบทมีชื่อบท + บรรยายแบบนิทาน 1 บรรทัด (`copy.book`) · สีป็อปแบบ aardvarkbookclub.com (เหลือง/ชมพู/ฟ้าอมเขียว/ม่วง + หมึกดำ + โน้ตลายมือ Klee) · ตัวละครในภาพกติกาและเกม 1 เป็นหุ่นเงาทหารไพ่แบบ MV 恋 (`Person` ใน `rules/figures.tsx`) · หน้าคะแนน/ตัวจับเวลาพัก/เครดิต ยังเป็นธีมกลางคืน Wonderland · ดูตัวอย่าง `/screen/theme-test?view=join|cards|teams|rules1&step=0|game1|game1stop|game2` (← → พลิกหน้า)
+**หนังสือนิทาน (Ford 2026-12-10):** join / teams / rules1 / game1 / rules2 / game2 เป็นหน้าหนังสือเต็มจอ 「ひがしかわ ものがたり」 (`components/screen/book/Book.tsx`) · เปลี่ยนหน้า/เปลี่ยนขั้นกติกา = พลิกหน้า (`PageTurner`) · แต่ละบทมีชื่อบท + บรรยายแบบนิทาน 1 บรรทัด (`copy.book`) · สีป็อปแบบ aardvarkbookclub.com (เหลือง/ชมพู/ฟ้าอมเขียว/ม่วง + หมึกดำ + โน้ตลายมือ Klee) · ตัวละครในภาพกติกาและเกม 1 เป็นทหารไพ่แบบเดียวกับหน้าคะแนน ขนาดใหญ่ขึ้น (`Person` ใน `rules/figures.tsx`, `size` สำหรับฉากที่ซูมออก) · ตัวลายมือใช้ `hand` (Klee หนาสุด + เส้นขอบ) ให้อ่านออกบนโปรเจกเตอร์ · หน้าคะแนน/ตัวจับเวลาพัก/เครดิต ยังเป็นธีมกลางคืน Wonderland · ดูตัวอย่าง `/screen/theme-test?view=join|cards|teams|rules1&step=0|game1|game1stop|game2` (← → พลิกหน้า)
 
 **`join`**
 - QR ขนาดใหญ่ของ URL ที่ deploy แล้ว

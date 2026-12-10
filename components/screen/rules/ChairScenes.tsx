@@ -9,6 +9,8 @@ import { Bubble, Chair, MIXED, Notes, Person, ring, TEAM_COLORS } from "./figure
 const g1 = copy.rules.game1;
 const CX = 800;
 const CY = 400;
+/** the chairs scenes are drawn zoomed out: draw soldiers and chairs bigger so they read on the projector */
+const K = 1.35;
 
 /** Scene canvas. Crop `viewBox` to the part a scene uses so it fills the stage. */
 export function Svg({ children, viewBox = "0 0 1600 640" }: { children: ReactNode; viewBox?: string }) {
@@ -39,7 +41,7 @@ function ChairsInRing({ n = CHAIRS }: { n?: number }) {
     <>
       {chairRing.slice(0, n).map((p, i) => (
         <g key={i} transform={`translate(${p.x} ${p.y})`}>
-          <Chair />
+          <Chair size={K} />
         </g>
       ))}
     </>
@@ -54,7 +56,7 @@ function Walker({ i, n }: { i: number; n: number }) {
   const y = useTransform(time, (t) => CY + 60 + 150 * Math.sin(angle(t)) - Math.abs(Math.sin(t / 160 + i)) * 10);
   return (
     <motion.g style={{ x, y }}>
-      <Person color={MIXED[i % MIXED.length]} />
+      <Person size={K} color={MIXED[i % MIXED.length]} />
     </motion.g>
   );
 }
@@ -89,8 +91,8 @@ function Sit() {
             animate={stopped ? target : { x: p.x, y: p.y }}
             transition={{ duration: stopped ? 0.45 : 0.8, ease: "easeOut" }}
           >
-            <Person color={MIXED[i]} sitting={stopped && !left} face={stopped && left ? "wow" : "smile"} />
-            {stopped && left && <Bubble>？</Bubble>}
+            <Person size={K} color={MIXED[i]} sitting={stopped && !left} face={stopped && left ? "wow" : "smile"} />
+            {stopped && left && <Bubble y={-240 * K}>？</Bubble>}
           </motion.g>
         );
       })}
@@ -127,15 +129,15 @@ function Out() {
       <ChairsInRing />
       {chairRing.map((p, i) => (
         <g key={i} transform={`translate(${p.x - 4} ${p.y})`}>
-          <Person color={MIXED[i]} sitting />
+          <Person size={K} color={MIXED[i]} sitting />
         </g>
       ))}
       <motion.g
         animate={{ x: [CX, CX, 1480], y: [CY + 230, CY + 230, CY + 230], opacity: [1, 1, 0] }}
         transition={{ duration: 3.2, times: [0, 0.3, 1], repeat: Infinity, repeatDelay: 0.6 }}
       >
-        <Person color={MIXED[CHAIRS]} dim face="sad" />
-        <g transform="translate(0 -185)">
+        <Person size={K} color={MIXED[CHAIRS]} dim face="sad" />
+        <g transform={`translate(0 ${-245 * K})`}>
           <rect x={-90} y={-36} width={180} height={64} rx={16} fill="#ef4444" />
           <text textAnchor="middle" y={10} fontSize={42} fontWeight={900} fill="white">
             {g1.out}
@@ -162,9 +164,9 @@ function Fewer() {
             exit={{ opacity: 0, y: p.y + 60 }}
             transition={{ duration: 0.5 }}
           >
-            <Chair />
+            <Chair size={K} />
             <g transform="translate(-4 0)">
-              <Person color={MIXED[i]} sitting />
+              <Person size={K} color={MIXED[i]} sitting />
             </g>
           </motion.g>
         ))}
@@ -194,12 +196,12 @@ function MiniCircle({ x, y, color, chairs, people }: { x: number; y: number; col
     <g transform={`translate(${x} ${y}) scale(0.55)`}>
       {ring(chairs, 0, 0, 90, 34, Math.PI / 4).map((p, i) => (
         <g key={`c${i}`} transform={`translate(${p.x} ${p.y})`}>
-          <Chair />
+          <Chair size={K} />
         </g>
       ))}
       {ring(people, 0, 20, 200, 70).map((p, i) => (
         <g key={`p${i}`} transform={`translate(${p.x} ${p.y})`}>
-          <Person color={color} />
+          <Person size={K} color={color} />
         </g>
       ))}
     </g>
@@ -231,7 +233,7 @@ function Rounds() {
       <g transform="translate(1250 360) scale(0.6)">
         {ring(7, 0, 0, 170, 60, Math.PI / 7).map((p, i) => (
           <g key={`c${i}`} transform={`translate(${p.x} ${p.y})`}>
-            <Chair />
+            <Chair size={K} />
           </g>
         ))}
         {all.map((p, i) => (
@@ -241,7 +243,7 @@ function Rounds() {
             animate={{ x: [p.x - 900, p.x, p.x], y: p.y, opacity: [0, 1, 1] }}
             transition={{ duration: 3.5, times: [0, 0.35, 1], delay: i * 0.08, repeat: Infinity, repeatDelay: 0.5 }}
           >
-            <Person color={TEAM_COLORS[i % 4]} />
+            <Person size={K} color={TEAM_COLORS[i % 4]} />
           </motion.g>
         ))}
       </g>
@@ -282,7 +284,7 @@ function Podium() {
               {p.rank}
             </text>
             <g transform={`translate(${p.x} ${floor - p.h})`}>
-              <Person color={p.color} arms="up" />
+              <Person size={K} color={p.color} arms="up" />
             </g>
             <text x={p.x} y={floor - p.h - 175} textAnchor="middle" fontSize={64} fontWeight={900} fill="#ff008c">
               +{p.pts}

@@ -11,6 +11,8 @@ export const HOT = "#ff008c";
 export const INDIGO = "#3b308f";
 /** Japanese handwriting font on the stage Mac (Klee), rounded gothic as fallback. */
 export const HAND = '"Klee", "Klee One", "Hiragino Maru Gothic ProN", sans-serif';
+/** Handwriting, made thick enough to read on a projector (Klee is thin: heaviest weight + an ink stroke). */
+export const hand = { fontFamily: HAND, fontWeight: 700, WebkitTextStroke: "0.045em currentColor" } as const;
 const HEAVY = '"Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif';
 
 type Chapter = { chapter: string; title: string; narration: string };
@@ -78,13 +80,13 @@ export function BookPage({ spec, children, header = true }: { spec: BookPageSpec
       <div className="relative flex h-full flex-col px-[5vw] pb-[5vh] pt-[4vh]">
         {header && (
           <header className="mb-[1vh]">
-            <p className="inline-block -rotate-3 text-[2.2vw] font-bold" style={{ fontFamily: HAND, color: HOT }}>
+            <p className="inline-block -rotate-3 text-[2.2vw] font-bold" style={{ ...hand, color: HOT }}>
               {chapter.chapter}
             </p>
             <h1 className="text-[4.2vw] font-black leading-[1.05] tracking-tight [&_rt]:text-[0.35em]" style={{ fontFamily: HEAVY }}>
               <Furi text={chapter.title} />
             </h1>
-            <p className="mt-[0.6vh] text-[2.2vw] font-semibold" style={{ fontFamily: HAND, color: INDIGO }}>
+            <p className="mt-[0.6vh] text-[2.4vw]" style={{ ...hand, color: INDIGO }}>
               <Furi text={chapter.narration} />
             </p>
           </header>
@@ -92,7 +94,7 @@ export function BookPage({ spec, children, header = true }: { spec: BookPageSpec
         <div className="relative min-h-0 flex-1">{children}</div>
       </div>
       {/* page number + curled corner */}
-      <p className="absolute bottom-[2.2vh] right-[6vw] text-[1.6vw]" style={{ fontFamily: HAND, color: INDIGO }}>
+      <p className="absolute bottom-[2.2vh] right-[6vw] text-[2vw]" style={{ ...hand, color: INDIGO }}>
         {copy.book.page(spec.page)}
       </p>
       <div

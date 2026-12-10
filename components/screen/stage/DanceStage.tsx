@@ -13,7 +13,7 @@ import {
 import { Furi } from "@/components/Furi";
 import { copy } from "@/lib/copy";
 import { Chair, MIXED, Notes, Person, ring } from "../rules/figures";
-import { BOOK_INK, HAND, HOT, INDIGO } from "../book/Book";
+import { BOOK_INK, hand, HOT, INDIGO } from "../book/Book";
 
 const s1 = copy.stage.game1;
 const W = 1600;
@@ -31,7 +31,7 @@ function Dancer({ clock, i, frozen }: { clock: MotionValue<number>; i: number; f
   const angle = (t: number) => t / 2600 + (i / DANCERS) * Math.PI * 2;
   const x = useTransform(clock, (t) => CX + 580 * Math.cos(angle(t)));
   const y = useTransform(clock, (t) => CY + 40 + 200 * Math.sin(angle(t)) - Math.abs(Math.sin(t / 190 + phase)) * 26);
-  const scale = useTransform(clock, (t) => 1.25 + 0.2 * Math.sin(angle(t))); // nearer = bigger
+  const scale = useTransform(clock, (t) => 1.55 + 0.25 * Math.sin(angle(t))); // nearer = bigger
   const sway = useTransform(clock, (t) => Math.sin(t / 380 + phase) * 12);
   const color = MIXED[i % MIXED.length];
 
@@ -43,7 +43,7 @@ function Dancer({ clock, i, frozen }: { clock: MotionValue<number>; i: number; f
         <AnimatePresence>
           {frozen && (
             <motion.text
-              y={-170}
+              y={-235}
               textAnchor="middle"
               fontSize={44}
               fontWeight={900}
@@ -100,7 +100,7 @@ export function DanceStage({ playing, round }: { playing: boolean; round: number
 
       {/* round label, top right of the page (the chapter title is on the book page) */}
       <div className="absolute -top-[13vh] right-0 z-10 flex items-center gap-[1vw]">
-        <span className="text-[1.9vw] [&_rt]:text-[0.45em]" style={{ fontFamily: HAND, color: INDIGO }}>
+        <span className="text-[2.2vw] [&_rt]:text-[0.45em]" style={{ ...hand, color: INDIGO }}>
           <Furi text={teamRound ? s1.teamRound : s1.allRound} />
         </span>
         <span
@@ -116,7 +116,7 @@ export function DanceStage({ playing, round }: { playing: boolean; round: number
           {!frozen && BEAMS.map((_, i) => <Beam key={i} clock={clock} i={i} />)}
           {/* back half of the walkers is drawn behind the chairs by painting chairs first */}
           {chairSpots.map((p, i) => (
-            <g key={i} transform={`translate(${p.x} ${p.y}) scale(1.3)`}>
+            <g key={i} transform={`translate(${p.x} ${p.y}) scale(1.6)`}>
               <Chair />
             </g>
           ))}

@@ -224,7 +224,7 @@ function Answer() {
           animate={{ scale: [0, 0, 1.2, 1, 1] }}
           transition={{ ...loop, times: [0, 0.3, 0.4, 0.45, 1] }}
         >
-          <text textAnchor="middle" y={-180} fontSize={130} fill="#ef4444" fontWeight={900}>
+          <text textAnchor="middle" y={-235} fontSize={130} fill="#ef4444" fontWeight={900}>
             ⭕
           </text>
         </motion.g>
@@ -269,7 +269,7 @@ function Rotate() {
           >
             <Person color={RAINBOW[i]} face={slot === 0 ? "wow" : "smile"} />
             {slot === 0 && (
-              <text textAnchor="middle" y={-158} fontSize={40}>
+              <text textAnchor="middle" y={-215} fontSize={40}>
                 ⭐
               </text>
             )}
