@@ -36,6 +36,6 @@ for i, (t, text) in enumerate(rows):
                   "side": side % 2, "final": sc == "final"})
     if kind == "verse": side += 1
 cfg = {"beat0": 0.53, "spb": 0.56604, "scenes": SCENES,
-       "title": {"main": "結び", "sub": "Ayumu Imazu", "tag": "Performance 2"}, "lines": lines}
+       "title": {"main": "結び", "sub": "musubi"}, "lines": lines}
 json.dump(cfg, open(out, "w"), ensure_ascii=False)
 print("lines", len(lines), "verse", sum(l["kind"] == "verse" for l in lines), "chorus", sum(l["kind"] == "chorus" for l in lines))
