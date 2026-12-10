@@ -26,13 +26,18 @@ def scene_at(t):
             if a <= t < b: return k
     return "outro"
 
+# the singing starts ~0.33 s after the lrclib timestamps (measured on this recording)
+OFFSET = 0.3
+# Ford: leave out the hummed "Mm, ..." line
+SKIP = lambda text: text.startswith("Mm")
+rows = [(t + OFFSET, x) for t, x in rows]
 lines, side = [], 0
 for i, (t, text) in enumerate(rows):
-    if not text: continue
+    if not text or SKIP(text): continue
     nxt = rows[i + 1][0] if i + 1 < len(rows) else t + 5
     sc = scene_at(t)
     kind = "chorus" if sc in ("chorus", "final") else "verse"
-    lines.append({"t": round(t, 3), "end": round(min(nxt, t + 6.5), 3), "text": text, "kind": kind,
+    lines.append({"t": round(t, 3), "end": round(min(nxt, t + 8), 3), "text": text, "kind": kind,
                   "side": side % 2, "final": sc == "final"})
     if kind == "verse": side += 1
 cfg = {"beat0": 0.53, "spb": 0.56604, "scenes": SCENES,
