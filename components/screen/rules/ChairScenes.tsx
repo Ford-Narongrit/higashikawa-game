@@ -304,7 +304,7 @@ function Promises() {
           initial={{ y: 40, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: i * 0.4 }}
-          className="flex w-[24vw] flex-col items-center gap-[2vh] rounded-[2vw] bg-white/10 py-[4vh]"
+          className="flex w-[24vw] flex-col items-center gap-[2vh] rounded-[2vw] border-[0.3vw] border-[#f5c542] bg-[#fffdf6] py-[4vh] text-[#2a1f3d] shadow-[0_0.8vh_0_#00000066]"
         >
           <div className="relative text-[9vw] leading-none">
             {p.icon}

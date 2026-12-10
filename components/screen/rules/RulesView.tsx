@@ -4,10 +4,11 @@ import { Furi } from "@/components/Furi";
 import { copy } from "@/lib/copy";
 import { CHAIR_SCENES } from "./ChairScenes";
 import { GESTURE_SCENES } from "./GestureScenes";
+import { CREAM, GOLD, INK, StageTitle } from "../WonderlandUI";
 
 const GAMES = {
-  rules1: { text: copy.rules.game1, scenes: CHAIR_SCENES, accent: "#f97316" },
-  rules2: { text: copy.rules.game2, scenes: GESTURE_SCENES, accent: "#fb923c" },
+  rules1: { text: copy.rules.game1, scenes: CHAIR_SCENES, accent: GOLD },
+  rules2: { text: copy.rules.game2, scenes: GESTURE_SCENES, accent: GOLD },
 } as const;
 
 export type RulesGame = keyof typeof GAMES;
@@ -20,17 +21,17 @@ export function RulesView({ game, step }: { game: RulesGame; step: number }) {
   const s = text.steps[i];
 
   return (
-    <div className="flex h-full flex-col px-[4vw] pt-[3vh] pb-[2vh]">
+    <div className="relative flex h-full flex-col px-[4vw] pt-[6vh] pb-[2vh]">
       <header className="flex items-center justify-between">
-        <h1 className="text-[3vw] font-black" style={{ color: accent }}>
+        <StageTitle>
           <Furi text={text.title} />
-        </h1>
+        </StageTitle>
         <div className="flex items-center gap-[0.8vw]">
           {text.steps.map((_, k) => (
             <span
               key={k}
               className="h-[1.4vw] w-[1.4vw] rounded-full transition-all"
-              style={{ background: k === i ? accent : k < i ? "#71717a" : "#3f3f46", transform: k === i ? "scale(1.3)" : "" }}
+              style={{ background: k === i ? accent : k < i ? "#c4b5fd" : "#ffffff33", transform: k === i ? "scale(1.3)" : "" }}
             />
           ))}
         </div>
@@ -46,9 +47,10 @@ export function RulesView({ game, step }: { game: RulesGame; step: number }) {
           transition={{ duration: 0.35 }}
         >
           <div className="mt-[2vh] flex items-start gap-[1.5vw]">
+            {/* step number on a little playing card */}
             <span
-              className="flex h-[6vw] w-[6vw] shrink-0 items-center justify-center rounded-full text-[3.4vw] font-black text-black"
-              style={{ background: accent }}
+              className="flex h-[7.5vw] w-[5.4vw] shrink-0 items-center justify-center rounded-[0.6vw] border-[0.3vw] font-serif text-[3.6vw] font-black shadow-[0_0.6vh_0_#00000066]"
+              style={{ background: CREAM, borderColor: accent, color: INK }}
             >
               {i + 1}
             </span>
@@ -56,7 +58,7 @@ export function RulesView({ game, step }: { game: RulesGame; step: number }) {
               <p className="text-[3.9vw] font-black text-balance [&_rt]:text-[0.4em]">
                 <Furi text={s.main} />
               </p>
-              <p className="text-[2.6vw] font-bold text-balance text-zinc-300 [&_rt]:text-[0.45em]">
+              <p className="text-[2.6vw] font-bold text-balance text-[#fde68a] [&_rt]:text-[0.45em]">
                 <Furi text={s.sub} />
               </p>
             </div>

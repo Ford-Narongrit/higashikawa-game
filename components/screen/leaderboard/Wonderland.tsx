@@ -232,7 +232,7 @@ const noop = () => () => {};
 /** True only in the browser: the random sprinkles are drawn client-side so hydration always matches. */
 const useMounted = () => useSyncExternalStore(noop, () => true, () => false);
 
-export function WonderlandBackdrop({ floor = true }: { floor?: boolean }) {
+export function WonderlandBackdrop({ floor = true, moon = true }: { floor?: boolean; moon?: boolean }) {
   const mounted = useMounted();
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -246,10 +246,12 @@ export function WonderlandBackdrop({ floor = true }: { floor?: boolean }) {
         style={{ background: "radial-gradient(120% 90% at 50% 0%, #3b2a6b 0%, #231a47 45%, #120d26 100%)" }}
       />
       {/* moon */}
+      {moon && (
       <div
         className="absolute right-[7vw] top-[9vh] h-[9vw] w-[9vw] rounded-full"
         style={{ background: "radial-gradient(circle at 40% 40%, #fffbe8, #f6e7b0 60%, #e9d48c)", boxShadow: "0 0 6vw 1vw #f6e7b055" }}
       />
+      )}
       {/* floating cards / teacups / roses */}
       {mounted && Array.from({ length: 16 }, (_, i) => {
         const d = DECOR[i % DECOR.length];

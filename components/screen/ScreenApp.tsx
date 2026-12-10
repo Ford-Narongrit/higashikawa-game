@@ -16,6 +16,12 @@ import { RulesView } from "./rules/RulesView";
 import { CreditsView } from "./credits/CreditsView";
 import { DanceStage } from "./stage/DanceStage";
 import { TimerStage } from "./stage/TimerStage";
+import { WonderlandBackdrop } from "./leaderboard/Wonderland";
+import { cardBack, CREAM, GOLD, goldText, INK, StageTitle } from "./WonderlandUI";
+
+/** Views drawn on the shared Wonderland night (the leaderboard draws its own). */
+const THEMED = ["join", "teams", "rules1", "game1", "rules2", "game2"];
+const WITH_FLOOR = ["join", "game1", "game2"];
 
 // three.js only runs in the browser; also keeps it out of the bundle until the tree is shown.
 const TreeView = dynamic(() => import("./tree/TreeView").then((m) => m.TreeView), { ssr: false });
@@ -56,6 +62,13 @@ export function ScreenApp() {
         document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
       }
     >
+      {/* one shared backdrop, outside the view transition, so the night sky stays put between views */}
+      {shown && THEMED.includes(shown.state.screen_view) && (
+        <WonderlandBackdrop
+          floor={WITH_FLOOR.includes(shown.state.screen_view)}
+          moon={!shown.state.screen_view.startsWith("rules")}
+        />
+      )}
       {shown && (
         <AnimatePresence mode="wait">
           <motion.div
@@ -133,7 +146,7 @@ function SoundToggle() {
   );
 }
 
-function JoinView({ players }: { players: ScreenPlayer[] }) {
+export function JoinView({ players }: { players: ScreenPlayer[] }) {
   const [svg, setSvg] = useState("");
   const url = process.env.NEXT_PUBLIC_SITE_URL || (typeof location !== "undefined" ? location.origin : "");
 
@@ -144,32 +157,47 @@ function JoinView({ players }: { players: ScreenPlayer[] }) {
   const recent = players.slice(-8).reverse();
 
   return (
-    <div className="grid h-full grid-cols-[1fr_1fr] items-center gap-[4vw] px-[5vw]">
+    <div className="relative grid h-full grid-cols-[1fr_1fr] items-center gap-[4vw] px-[5vw] pb-[8vh] pt-[6vh]">
       <div className="flex flex-col items-center gap-[2vh]">
-        <p className="text-[3vw] font-black">{copy.screen.scanTitle}</p>
+        <div className="whitespace-nowrap">
+          <StageTitle size="2.6vw">{copy.screen.scanTitle}</StageTitle>
+        </div>
+        {/* the QR on a playing card */}
         <div
-          className="aspect-square w-[min(38vw,70vh)] rounded-[2vw] bg-white p-[1.5vw] [&>svg]:h-full [&>svg]:w-full"
-          dangerouslySetInnerHTML={{ __html: svg }}
-        />
-        <p className="font-mono text-[1.6vw] text-zinc-400">{url.replace(/^https?:\/\//, "")}</p>
+          className="relative aspect-[5/6] w-[min(30vw,54vh)] rounded-[1.6vw] border-[0.35vw] p-[2.2vw] shadow-[0_1.2vh_0_#00000066]"
+          style={{ background: CREAM, borderColor: GOLD }}
+        >
+          <span className="absolute left-[0.9vw] top-[0.6vw] text-center font-serif text-[2vw] font-black leading-none text-[#dc2626]">
+            A<br />♥
+          </span>
+          <span className="absolute bottom-[0.6vw] right-[0.9vw] rotate-180 text-center font-serif text-[2vw] font-black leading-none" style={{ color: INK }}>
+            A<br />♠
+          </span>
+          <div className="flex h-full items-center justify-center">
+            <div className="aspect-square w-full [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
+          </div>
+        </div>
+        <p className="font-mono text-[1.6vw] text-[#fde68a]/80">{url.replace(/^https?:\/\//, "")}</p>
       </div>
 
       <div className="flex h-full flex-col justify-center gap-[3vh]">
-        <p className="text-[2.5vw] tracking-[0.3em] text-zinc-500">♠ ♥ ♦ ♣</p>
+        <p className="text-[2.5vw] tracking-[0.3em]">
+          <span className="text-[#c4b5fd]">♠</span> <span className="text-[#fda4af]">♥</span>{" "}
+          <span className="text-[#fda4af]">♦</span> <span className="text-[#c4b5fd]">♣</span>
+        </p>
         <div className="flex items-baseline gap-[1vw]">
           <motion.span
             key={players.length}
-            initial={{ scale: 1.25, color: "#facc15" }}
-            animate={{ scale: 1, color: "#ffffff" }}
+            initial={{ scale: 1.25 }}
+            animate={{ scale: 1 }}
             className="text-[11vw] font-black leading-none tabular-nums"
+            style={goldText}
           >
             {players.length}
           </motion.span>
-          <span className="text-[3vw] font-bold text-zinc-400">
-            {copy.screen.joinedLabel}
-          </span>
+          <span className="text-[3vw] font-bold text-[#fde68a]">{copy.screen.joinedLabel}</span>
         </div>
-        <ul className="flex flex-col gap-[1vh] overflow-hidden">
+        <ul className="flex flex-col items-start gap-[1vh] overflow-hidden">
           <AnimatePresence initial={false}>
             {recent.map((p, i) => (
               <motion.li
@@ -178,9 +206,10 @@ function JoinView({ players }: { players: ScreenPlayer[] }) {
                 initial={{ opacity: 0, x: 80 }}
                 animate={{ opacity: 1 - i * 0.11, x: 0 }}
                 exit={{ opacity: 0 }}
-                className="truncate text-[2.2vw] font-bold"
+                className="max-w-full truncate rounded-[0.6vw] px-[1vw] py-[0.3vh] text-[2.1vw] font-bold shadow-[0_0.4vh_0_#00000055]"
+                style={{ background: CREAM, color: INK, rotate: `${((i % 3) - 1) * 0.8}deg` }}
               >
-                {p.name} <span className="text-zinc-500">({p.room})</span>
+                {p.name} <span className="opacity-50">({p.room})</span>
               </motion.li>
             ))}
           </AnimatePresence>
@@ -190,7 +219,7 @@ function JoinView({ players }: { players: ScreenPlayer[] }) {
   );
 }
 
-function TeamsView({ players, revealed }: { players: ScreenPlayer[]; revealed: boolean }) {
+export function TeamsView({ players, revealed }: { players: ScreenPlayer[]; revealed: boolean }) {
   const byTeam = new Map<number, ScreenPlayer[]>(TEAMS.map((t) => [t.id, []]));
   for (const p of players) if (p.team_id) byTeam.get(p.team_id)?.push(p);
   const largest = Math.max(1, ...[...byTeam.values()].map((l) => l.length));
@@ -198,9 +227,11 @@ function TeamsView({ players, revealed }: { players: ScreenPlayer[]; revealed: b
   const fontVh = Math.min(3, 62 / Math.ceil(largest / 2));
 
   return (
-    <div className="flex h-full flex-col gap-[2vh] p-[2vw]">
+    <div className="relative flex h-full flex-col gap-[2vh] px-[2vw] pb-[2vw] pt-[6vh]">
       {!revealed && (
-        <p className="text-center text-[2.4vw] font-bold text-zinc-400">{copy.screen.teamsWaiting}</p>
+        <p className="text-center text-[2.4vw] font-bold" style={goldText}>
+          {copy.screen.teamsWaiting}
+        </p>
       )}
       <div className="grid flex-1 grid-cols-4 gap-[1.5vw]">
         {TEAMS.map((team, i) => (
@@ -240,14 +271,21 @@ function TeamColumn({
         className="relative h-[14vh] shrink-0 [transform-style:preserve-3d]"
       >
         <div
-          className="absolute inset-0 flex items-center justify-center gap-[1vw] rounded-[1vw] [backface-visibility:hidden]"
-          style={{ background: team.color }}
+          className="absolute inset-0 flex items-center justify-center gap-[1vw] rounded-[1vw] border-[0.35vw] shadow-[0_0.8vh_0_#00000066] [backface-visibility:hidden]"
+          style={{ background: team.color, borderColor: CREAM }}
         >
-          <span className="text-[5vw] leading-none">{team.symbol}</span>
+          <span className="flex h-[9vh] w-[9vh] items-center justify-center rounded-full text-[5vh] leading-none" style={{ background: CREAM, color: team.color }}>
+            {team.symbol}
+          </span>
           <span className="text-[2.4vw] font-black">{team.name_ja}</span>
-          <span className="text-[2vw] font-bold opacity-80">{members.length}</span>
+          <span className="rounded-full px-[0.8vw] text-[2vw] font-black" style={{ background: CREAM, color: INK }}>
+            {members.length}
+          </span>
         </div>
-        <div className="absolute inset-0 flex items-center justify-center rounded-[1vw] border-[0.4vw] border-white bg-zinc-900 text-[5vw] [backface-visibility:hidden] [transform:rotateY(180deg)]">
+        <div
+          className="absolute inset-0 flex items-center justify-center rounded-[1vw] border-[0.35vw] text-[5vw] shadow-[0_0.8vh_0_#00000066] [backface-visibility:hidden] [transform:rotateY(180deg)]"
+          style={{ ...cardBack, borderColor: CREAM, color: GOLD }}
+        >
           {team.symbol}
         </div>
       </motion.div>
@@ -257,8 +295,8 @@ function TeamColumn({
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: delay + 0.8, duration: 0.6 }}
-          className="min-h-0 flex-1 columns-2 gap-[0.8vw] overflow-hidden rounded-[1vw] p-[0.8vw]"
-          style={{ background: `${team.color}22`, fontSize: `${fontVh}vh` }}
+          className="min-h-0 flex-1 columns-2 gap-[0.8vw] overflow-hidden rounded-[1vw] border-t-[0.6vh] p-[0.8vw] shadow-[0_0.8vh_0_#00000055]"
+          style={{ background: CREAM, color: INK, borderColor: team.color, fontSize: `${fontVh}vh` }}
         >
           {members.map((p) => (
             <li key={p.id} className="truncate font-bold leading-[1.35]">

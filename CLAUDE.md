@@ -131,6 +131,8 @@ stage_videos id, slot ('show1'|'show2'|'other'), title, path (bucket private 'vi
 ### `/screen` (จอเวที) — แล็ปท็อปต่อโปรเจกเตอร์ 16:9 เต็มจอ
 เปลี่ยนมุมมองตาม `game_state.screen_view` ที่ Ford สั่งจาก `/admin`
 
+**ธีมร่วม (Ford 2026-12-10):** join / teams / rules1 / game1 / rules2 / game2 ใช้ฉาก Wonderland × Christmas เดียวกับหน้าคะแนน (`WonderlandBackdrop` วางครั้งเดียวใน `ScreenApp` ไม่กระพริบตอนเปลี่ยนหน้า) · หัวข้อทอง (`StageTitle`) · กล่องเป็นกระดาษครีม (`components/screen/WonderlandUI.tsx`) · QR บนไพ่ · หลังไพ่ทีมเป็นลายไพ่ · ตัวจับเวลาเกม 2 เป็นนาฬิกาพกเดียวกับตัวจับเวลาพัก · ดูตัวอย่างได้ที่ `/screen/theme-test?view=join|cards|teams|rules1&step=0|game1|game1stop|game2`
+
 **`join`**
 - QR ขนาดใหญ่ของ URL ที่ deploy แล้ว
 - จำนวนคนที่เข้าแล้ว + ชื่อที่เพิ่งเข้าวิ่งเป็นแถบ

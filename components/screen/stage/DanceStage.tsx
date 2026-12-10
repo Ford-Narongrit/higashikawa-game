@@ -13,6 +13,7 @@ import {
 import { Furi } from "@/components/Furi";
 import { copy } from "@/lib/copy";
 import { Chair, MIXED, Notes, ring, SKIN } from "../rules/figures";
+import { goldText, PaperPill, StageTitle } from "../WonderlandUI";
 
 const s1 = copy.stage.game1;
 const W = 1600;
@@ -125,16 +126,16 @@ export function DanceStage({ playing, round }: { playing: boolean; round: number
         )}
       </AnimatePresence>
 
-      <header className="relative z-10 flex items-center justify-between px-[4vw] pt-[3vh]">
-        <h1 className="text-[3vw] font-black text-orange-400">
+      <header className="relative z-10 flex items-center justify-between px-[4vw] pt-[6vh]">
+        <StageTitle>
           <Furi text={copy.rules.game1.title} />
-        </h1>
+        </StageTitle>
         <div className="flex items-center gap-[1.2vw]">
-          <span className="text-[2vw] font-bold text-zinc-300 [&_rt]:text-[0.45em]">
+          <span className="text-[2vw] font-bold text-[#fde68a] [&_rt]:text-[0.45em]">
             <Furi text={teamRound ? s1.teamRound : s1.allRound} />
           </span>
-          <span className="rounded-full bg-white px-[1.6vw] py-[0.6vh] text-[2.6vw] font-black text-black">
-            {s1.round(round)}
+          <span className="text-[2.6vw]">
+            <PaperPill gold>{s1.round(round)}</PaperPill>
           </span>
         </div>
       </header>
@@ -173,7 +174,8 @@ export function DanceStage({ playing, round }: { playing: boolean; round: number
           ) : (
             <motion.p
               key={started ? "dance" : "ready"}
-              className="text-[5vw] font-black text-white"
+              className="text-[5vw] font-black"
+              style={goldText}
               initial={{ y: 30, opacity: 0 }}
               animate={{ y: 0, opacity: 1, scale: started ? [1, 1.05, 1] : 1 }}
               exit={{ opacity: 0 }}
