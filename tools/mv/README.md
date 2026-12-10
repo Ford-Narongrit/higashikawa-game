@@ -22,3 +22,20 @@ ffmpeg -i master.mp4 -c:v libx264 -preset slow -b:v 1300k -maxrate 2600k -bufsiz
 - ท่าเต้นอยู่ที่ `dancePose()` ใน `render.html` (เปลี่ยนท่าทุก 8 จังหวะ, ท่อนฮุกใช้ชุดท่าแยก)
 - จังหวะ: `beat0` / `spb` ใน `build_cfg.py` (เพลงนี้ ~158 BPM)
 - `render.mjs` ต้องมี `playwright` (`npm i -D playwright` แล้ว `npx playwright install chromium`)
+
+---
+
+## MV เพลง 結び (musubi / Ayumu Imazu) — การแสดง 2 (`musubi/`)
+ธีม Wonderland × คริสต์มาสกลางคืน: ด้ายแดง (赤い糸) = ริบบิ้นคริสต์มาสที่ผูก 4 ทีม ♠♥♦♣ เข้าด้วยกัน
+ตัวละครใหม่ออกแบบเอง: คุกกี้ขิง 2 ตัว + ลูกบอลประดับ 4 สีทีม · ตรงกลางจอโล่งไว้ให้คนเต้นท่า TikTok
+ฉาก (เวลาใน `build_cfg.py` → `SCENES`): title → walk → chorus (โบว์ใหญ่) → dip (ด้ายขาด) → line (โพลารอยด์กิจกรรมวันนี้) → chorus → bridge (นาฬิกาพก) → final (ต้นคริสต์มาส + โบว์บนยอด) → outro
+
+```bash
+mkdir -p tools/mv/private/musubi
+# เพลง: ดาวน์โหลดจาก bucket music ช่อง show2 → tools/mv/private/musubi/song.mp3
+curl https://lrclib.net/api/get/39025462 -o tools/mv/private/musubi/lrc.json
+python3 tools/mv/musubi/build_cfg.py tools/mv/private/musubi/lrc.json tools/mv/private/musubi/cfg.json   # ~106 BPM, beat0 0.53
+CRF=14 node tools/mv/render.mjs "$PWD/tools/mv/musubi/render.html" tools/mv/private/musubi/cfg.json tools/mv/private/musubi/song.mp3 tools/mv/private/musubi/master.mp4
+# แล้วบีบแบบ 2-pass เหมือนด้านบน (1500k) → ~42MB
+```
+- ภาพนิ่ง: เปิด `musubi/render.html?t=47` · ดูสด: `?play`

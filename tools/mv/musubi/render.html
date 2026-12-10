@@ -1,0 +1,649 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>結び MV</title>
+<style>
+  html, body { margin: 0; background: #000; }
+  canvas { display: block; width: 100vw; height: 56.25vw; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+/*
+ * 結び (musubi) MV — Wonderland × Christmas night, the red thread as a Christmas ribbon.
+ * Deterministic: draw(t) paints the frame at song time t (s). render.mjs captures frames → ffmpeg.
+ * Characters are original (gingerbread pair + 4 ornament spirits ♠♥♦♣). Centre kept calm for dancers.
+ * ?play = live preview without lyrics · ?t=45 = still at 45 s
+ */
+const W = 1920, H = 1080;
+const cv = document.getElementById("c");
+const g = cv.getContext("2d");
+const CFG = window.MV_CFG || {
+  beat0: 0.53, spb: 0.56604,
+  scenes: { title: [[0, 9.9]], walk: [[9.9, 44.6]], chorus: [[44.6, 78.8], [103.5, 136.8]], dip: [[78.8, 87]],
+    line: [[87, 103.5]], bridge: [[136.8, 153.3]], final: [[153.3, 190.5]], outro: [[190.5, 210]] },
+  title: { main: "結び", sub: "Ayumu Imazu", tag: "Performance 2" }, lines: [],
+};
+const SANS = '"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+const MINCHO = '"Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif';
+const RED = "#e3263f", RED_D = "#9e1328", GOLD = "#f6c95b", CREAM = "#fff7e6", INK = "#22183a";
+const TEAMS = [
+  { s: "♠", c: "#3b82f6", d: "#1d4ed8" },
+  { s: "♥", c: "#ef4444", d: "#b91c1c" },
+  { s: "♦", c: "#facc15", d: "#ca8a04" },
+  { s: "♣", c: "#22c55e", d: "#15803d" },
+];
+
+// ---------- helpers ----------
+const rnd = (i, s = 0) => { const x = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x); };
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const back = (x) => { x = clamp(x); const c1 = 1.7, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const lerp = (a, b, k) => a + (b - a) * k;
+function beat(t) {
+  const b = (t - CFG.beat0) / CFG.spb;
+  const f = b - Math.floor(b);
+  return { b, i: Math.floor(b), f, pulse: Math.pow(1 - f, 3), sway: Math.sin(b * Math.PI) };
+}
+/** 0..1 weight of a scene with 1 s fades at both ends. */
+function sceneW(name, t, fade = 1) {
+  let w = 0;
+  for (const [a, b] of CFG.scenes[name] || []) w = Math.max(w, Math.min(smooth((t - a + fade * 0.5) / fade), smooth((b - t + fade * 0.5) / fade)));
+  return w;
+}
+function sceneStart(name, t) { const s = (CFG.scenes[name] || []).find(([a, b]) => t >= a - 1 && t < b + 1); return s ? s[0] : 0; }
+
+// ---------- background ----------
+function drawSky(t, warm) {
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, `rgb(${lerp(18, 40, warm)},${lerp(16, 22, warm)},${lerp(48, 62, warm)})`);
+  gr.addColorStop(0.6, `rgb(${lerp(42, 92, warm)},${lerp(30, 38, warm)},${lerp(86, 92, warm)})`);
+  gr.addColorStop(1, `rgb(${lerp(70, 130, warm)},${lerp(50, 60, warm)},${lerp(110, 100, warm)})`);
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  // stars
+  for (let i = 0; i < 140; i++) {
+    const x = rnd(i, 1) * W, y = rnd(i, 2) * H * 0.62;
+    const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * (0.6 + rnd(i, 3) * 1.6) + i));
+    g.globalAlpha = tw * (0.4 + rnd(i, 4) * 0.6);
+    g.fillStyle = "#fff8dc";
+    const r = 1 + rnd(i, 5) * 2.2;
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+  // moon (upper right, with a faint grin-shaped shadow — Wonderland nod)
+  const mx = 1650, my = 170;
+  const mg = g.createRadialGradient(mx, my, 10, mx, my, 220);
+  mg.addColorStop(0, "rgba(255,244,200,0.35)"); mg.addColorStop(1, "rgba(255,244,200,0)");
+  g.fillStyle = mg; g.fillRect(mx - 230, my - 230, 460, 460);
+  g.fillStyle = "#fff3c4"; g.beginPath(); g.arc(mx, my, 78, 0, 7); g.fill();
+  g.fillStyle = "rgba(220,200,140,0.35)";
+  g.beginPath(); g.arc(mx - 20, my - 18, 14, 0, 7); g.arc(mx + 26, my + 12, 10, 0, 7); g.fill();
+}
+
+function drawHills(t) {
+  // distant Wonderland silhouettes: giant mushrooms, a teapot house, a card-tree
+  g.fillStyle = "#2a1f4d";
+  const sil = (x, s, kind) => {
+    g.save(); g.translate(x, 860); g.scale(s, s);
+    g.beginPath();
+    if (kind === 0) { g.rect(-14, -120, 28, 120); g.moveTo(-90, -110); g.quadraticCurveTo(0, -230, 90, -110); g.closePath(); }
+    else if (kind === 1) { g.ellipse(0, -70, 95, 70, 0, 0, 7); g.rect(-40, -170, 80, 40); g.moveTo(90, -90); g.quadraticCurveTo(170, -120, 160, -170); g.lineTo(150, -165); g.quadraticCurveTo(150, -120, 88, -70); }
+    else { g.moveTo(0, -260); g.lineTo(80, -60); g.lineTo(-80, -60); g.closePath(); g.rect(-12, -60, 24, 60); }
+    g.fill(); g.restore();
+  };
+  sil(120, 1.1, 0); sil(330, 0.8, 2); sil(1500, 0.9, 1); sil(1800, 1.2, 0); sil(1250, 0.6, 2); sil(620, 0.55, 0);
+  // snowy ground: two soft layers
+  g.fillStyle = "#cfd6f2";
+  g.beginPath(); g.moveTo(0, 880);
+  for (let x = 0; x <= W; x += 40) g.lineTo(x, 870 + Math.sin(x / 260) * 22 + Math.sin(x / 90) * 5);
+  g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  const sg = g.createLinearGradient(0, 900, 0, H);
+  sg.addColorStop(0, "#eef2ff"); sg.addColorStop(1, "#b9c2e8");
+  g.fillStyle = sg;
+  g.beginPath(); g.moveTo(0, 930);
+  for (let x = 0; x <= W; x += 40) g.lineTo(x, 925 + Math.sin(x / 330 + 1) * 18);
+  g.lineTo(W, H); g.lineTo(0, H); g.fill();
+}
+
+function drawSnow(t, speed = 1, n = 150) {
+  g.fillStyle = "#ffffff";
+  for (let i = 0; i < n; i++) {
+    const sp = (30 + rnd(i, 7) * 60) * speed;
+    const y = ((rnd(i, 8) * (H + 40) + t * sp) % (H + 40)) - 20;
+    const x = (rnd(i, 9) * W + Math.sin(t * 0.6 + i) * 24 + W) % W;
+    const r = 1.5 + rnd(i, 10) * 3.5;
+    g.globalAlpha = 0.45 + rnd(i, 11) * 0.5;
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+}
+
+// ---------- the red thread ----------
+/** Smooth stroke through points, drawn up to fraction p of its length. */
+function thread(pts, p = 1, w = 7, col = RED) {
+  if (pts.length < 2 || p <= 0) return null;
+  // resample by length
+  const seg = []; let L = 0;
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; }
+  let want = L * clamp(p), acc = 0, end = pts[0], k = 1;
+  const path = [pts[0]];
+  for (; k < pts.length; k++) {
+    if (acc + seg[k - 1] >= want) { const f = (want - acc) / (seg[k - 1] || 1); end = [lerp(pts[k - 1][0], pts[k][0], f), lerp(pts[k - 1][1], pts[k][1], f)]; path.push(end); break; }
+    acc += seg[k - 1]; path.push(pts[k]); end = pts[k];
+  }
+  const stroke = (lw, style, alpha) => {
+    g.globalAlpha = alpha; g.strokeStyle = style; g.lineWidth = lw; g.lineCap = "round"; g.lineJoin = "round";
+    g.beginPath(); g.moveTo(path[0][0], path[0][1]);
+    for (let i = 1; i < path.length - 1; i++) { const mx = (path[i][0] + path[i + 1][0]) / 2, my = (path[i][1] + path[i + 1][1]) / 2; g.quadraticCurveTo(path[i][0], path[i][1], mx, my); }
+    g.lineTo(path[path.length - 1][0], path[path.length - 1][1]); g.stroke();
+  };
+  stroke(w * 4, "rgba(255,60,90,1)", 0.12);
+  stroke(w * 2, "rgba(255,70,100,1)", 0.18);
+  stroke(w, col, 1);
+  stroke(Math.max(1.5, w * 0.28), "rgba(255,190,200,0.9)", 0.8);
+  g.globalAlpha = 1;
+  return end;
+}
+const catenary = (x0, y0, x1, y1, sag, n = 40) => Array.from({ length: n + 1 }, (_, i) => { const f = i / n; return [lerp(x0, x1, f), lerp(y0, y1, f) + Math.sin(f * Math.PI) * sag]; });
+
+/** Ribbon bow (蝶結び) centred at x,y. */
+function bow(x, y, s, t, col = RED) {
+  const bt = beat(t);
+  g.save(); g.translate(x, y); g.scale(s * (1 + bt.pulse * 0.05), s * (1 + bt.pulse * 0.05));
+  const loop = (dir) => {
+    g.beginPath(); g.moveTo(0, 0);
+    g.bezierCurveTo(dir * 40, -70, dir * 150, -60, dir * 120, 0);
+    g.bezierCurveTo(dir * 150, 60, dir * 40, 60, 0, 0);
+    g.fillStyle = col; g.fill(); g.strokeStyle = RED_D; g.lineWidth = 5; g.stroke();
+    g.beginPath(); g.moveTo(dir * 20, -8); g.quadraticCurveTo(dir * 80, -40, dir * 105, -6);
+    g.strokeStyle = "rgba(255,200,210,0.7)"; g.lineWidth = 6; g.stroke();
+  };
+  const tail = (dir) => {
+    g.beginPath(); g.moveTo(0, 8); g.quadraticCurveTo(dir * 50, 80, dir * 70, 150 + Math.sin(t * 2 + dir) * 8);
+    g.lineTo(dir * 40, 140); g.lineTo(dir * 30, 160); g.quadraticCurveTo(dir * 20, 80, 0, 8);
+    g.fillStyle = col; g.fill(); g.strokeStyle = RED_D; g.lineWidth = 4; g.stroke();
+  };
+  tail(-1); tail(1); loop(-1); loop(1);
+  g.beginPath(); g.ellipse(0, 0, 26, 30, 0, 0, 7); g.fillStyle = col; g.fill(); g.strokeStyle = RED_D; g.lineWidth = 5; g.stroke();
+  g.restore();
+}
+
+// ---------- characters (original designs) ----------
+/** Gingerbread kid. scarf colour tells them apart. Returns the hand position on `handSide`. */
+function ginger(x, y, s, t, scarf, phase = 0, walk = 0, handSide = 1) {
+  const bt = beat(t);
+  const step = Math.sin((bt.b + phase) * Math.PI) * walk;
+  const bob = Math.abs(step) * 8 + bt.pulse * 4;
+  g.save(); g.translate(x, y - bob * s); g.scale(s, s);
+  const BODY = "#c8803f", EDGE = "#8a4f1f";
+  const limb = (x0, y0, x1, y1) => {
+    g.lineCap = "round";
+    g.strokeStyle = EDGE; g.lineWidth = 38; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+    g.strokeStyle = BODY; g.lineWidth = 30; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+    // icing zigzag at the end
+    const ang = Math.atan2(y1 - y0, x1 - x0), nx = -Math.sin(ang), ny = Math.cos(ang);
+    g.strokeStyle = "#fff"; g.lineWidth = 3.5; g.beginPath();
+    for (let k = -2; k <= 2; k++) { const px = x1 - Math.cos(ang) * 10 + nx * k * 5, py = y1 - Math.sin(ang) * 10 + ny * k * 5; g[k === -2 ? "moveTo" : "lineTo"](px + (k % 2 ? 4 : -4) * Math.cos(ang), py + (k % 2 ? 4 : -4) * Math.sin(ang)); }
+    g.stroke();
+  };
+  // legs
+  limb(-18, 20, -30 - step * 22, 78);
+  limb(18, 20, 30 + step * 22, 78);
+  // arms (one raised, holding the thread)
+  const wave = Math.sin(bt.b * Math.PI * 0.5) * 6;
+  const hx = handSide * 70, hy = -40 + wave;
+  limb(handSide * -22, -28, handSide * -62, 8 - step * 10);
+  limb(handSide * 22, -28, hx, hy);
+  // body
+  g.fillStyle = EDGE; g.beginPath(); g.ellipse(0, 0, 42, 52, 0, 0, 7); g.fill();
+  g.fillStyle = BODY; g.beginPath(); g.ellipse(0, 0, 37, 47, 0, 0, 7); g.fill();
+  // buttons
+  ["#e3263f", "#22c55e", "#e3263f"].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(0, -14 + i * 18, 6, 0, 7); g.fill(); });
+  // head
+  g.fillStyle = EDGE; g.beginPath(); g.arc(0, -78, 40, 0, 7); g.fill();
+  g.fillStyle = BODY; g.beginPath(); g.arc(0, -78, 35, 0, 7); g.fill();
+  g.fillStyle = INK; g.beginPath(); g.arc(-12, -82, 4.5, 0, 7); g.arc(12, -82, 4.5, 0, 7); g.fill();
+  g.fillStyle = "rgba(255,120,140,0.55)"; g.beginPath(); g.arc(-21, -70, 6, 0, 7); g.arc(21, -70, 6, 0, 7); g.fill();
+  g.strokeStyle = "#fff"; g.lineWidth = 3.5; g.beginPath(); g.arc(0, -72, 11, 0.2, Math.PI - 0.2); g.stroke();
+  // scarf
+  g.fillStyle = scarf; g.beginPath(); g.ellipse(0, -44, 32, 10, 0, 0, 7); g.fill();
+  g.beginPath(); g.moveTo(-14 * handSide, -42); g.lineTo(-30 * handSide + Math.sin(t * 3) * 4, -6); g.lineTo(-16 * handSide, -4); g.closePath(); g.fill();
+  g.restore();
+  return [x + hx * s, y - bob * s + hy * s];
+}
+
+/** Christmas-ornament spirit for a team: glass bauble with a face and the suit on its cap. */
+function spirit(x, y, r, t, team, i = 0) {
+  const bt = beat(t);
+  const yy = y + Math.sin(bt.b * Math.PI / 2 + i) * r * 0.12 - bt.pulse * r * 0.06;
+  const T = TEAMS[team];
+  g.save(); g.translate(x, yy);
+  g.rotate(Math.sin(bt.b * Math.PI / 2 + i * 1.3) * 0.12);
+  // hanging loop + cap
+  g.strokeStyle = GOLD; g.lineWidth = r * 0.07; g.beginPath(); g.arc(0, -r * 1.22, r * 0.14, 0, 7); g.stroke();
+  g.fillStyle = GOLD; g.fillRect(-r * 0.3, -r * 1.12, r * 0.6, r * 0.24);
+  // glass ball
+  const gr = g.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r);
+  gr.addColorStop(0, "#ffffff"); gr.addColorStop(0.25, T.c); gr.addColorStop(1, T.d);
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
+  g.strokeStyle = "rgba(255,255,255,0.35)"; g.lineWidth = r * 0.05; g.beginPath(); g.arc(0, 0, r * 0.97, 0, 7); g.stroke();
+  // band with the suit
+  g.fillStyle = "rgba(255,255,255,0.9)"; g.beginPath(); g.ellipse(0, -r * 0.5, r * 0.82, r * 0.16, 0, 0, 7); g.fill();
+  g.fillStyle = T.d; g.font = `900 ${r * 0.32}px ${SANS}`; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(`${T.s} ${T.s} ${T.s}`, 0, -r * 0.48);
+  // face
+  g.fillStyle = INK; g.beginPath(); g.arc(-r * 0.28, r * 0.05, r * 0.08, 0, 7); g.arc(r * 0.28, r * 0.05, r * 0.08, 0, 7); g.fill();
+  g.fillStyle = "rgba(255,170,190,0.8)"; g.beginPath(); g.arc(-r * 0.45, r * 0.25, r * 0.11, 0, 7); g.arc(r * 0.45, r * 0.25, r * 0.11, 0, 7); g.fill();
+  g.strokeStyle = INK; g.lineWidth = r * 0.06; g.lineCap = "round"; g.beginPath(); g.arc(0, r * 0.2, r * 0.16, 0.25, Math.PI - 0.25); g.stroke();
+  // shine
+  g.fillStyle = "rgba(255,255,255,0.75)"; g.beginPath(); g.ellipse(-r * 0.5, -r * 0.15, r * 0.1, r * 0.22, 0.5, 0, 7); g.fill();
+  g.restore();
+  return [x, yy + r];
+}
+
+/** Fairy-light bulbs along a polyline, lit up to fraction `lit`. */
+function bulbs(pts, n, t, lit = 1, size = 9) {
+  const cols = ["#ffd166", "#ff6b8b", "#7dd3fc", "#86efac", "#fca5f1"];
+  for (let i = 0; i < n; i++) {
+    const f = (i + 0.5) / n;
+    const k = f * (pts.length - 1), a = Math.floor(k), b = Math.min(pts.length - 1, a + 1), u = k - a;
+    const x = lerp(pts[a][0], pts[b][0], u), y = lerp(pts[a][1], pts[b][1], u);
+    const on = f <= lit;
+    const tw = on ? 0.6 + 0.4 * Math.abs(Math.sin(t * 2.2 + i * 1.7)) : 0.15;
+    const c = cols[i % cols.length];
+    if (on) { g.globalAlpha = tw * 0.35; g.fillStyle = c; g.beginPath(); g.arc(x, y + 6, size * 2.4, 0, 7); g.fill(); }
+    g.globalAlpha = on ? 1 : 0.5; g.fillStyle = on ? c : "#5b5470";
+    g.beginPath(); g.ellipse(x, y + 6, size * 0.7, size, 0, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+}
+
+// ---------- scenes ----------
+function sceneTitle(t, w) {
+  if (w <= 0) return;
+  g.save(); g.globalAlpha = w;
+  const p = smooth((t - 0.8) / 5.5);
+  // the thread falls from the sky and writes 結び (revealed left → right behind the needle)
+  g.font = `600 300px ${MINCHO}`; g.textAlign = "center"; g.textBaseline = "middle";
+  const tw = g.measureText(CFG.title.main).width;
+  const x0 = 960 - tw / 2, rx = x0 + tw * p;
+  g.save(); g.beginPath(); g.rect(0, 0, rx, H); g.clip();
+  g.lineWidth = 16; g.strokeStyle = RED_D; g.strokeText(CFG.title.main, 960, 400);
+  g.fillStyle = RED; g.fillText(CFG.title.main, 960, 400);
+  g.restore();
+  if (p < 1) thread([[960, -40], [lerp(900, rx, 0.5), 150], [rx, 260 + Math.sin(t * 9) * 90]], 1, 6);
+  const q = smooth((t - 5.5) / 1.5);
+  g.globalAlpha = w * q; g.fillStyle = CREAM; g.font = `700 56px ${SANS}`;
+  g.fillText(CFG.title.sub, 960, 600);
+  g.font = `600 30px ${SANS}`; g.fillStyle = GOLD; g.fillText(`— ${CFG.title.tag} —`, 960, 660);
+  g.restore();
+}
+
+function sceneWalk(t, w) {
+  if (w <= 0) return;
+  g.save(); g.globalAlpha = w;
+  const t0 = sceneStart("walk", t), u = t - t0;
+  // the two drift apart and come back (the thread loosens and tightens)
+  const gap = 520 + Math.sin(u * 0.32) * 220;
+  const lx = 960 - gap, rx = 960 + gap;
+  const enter = ease(u / 3);
+  const L = ginger(lerp(-150, lx, enter), 905, 1.05, t, "#e3263f", 0, 1, 1);
+  const R = ginger(lerp(W + 150, rx, enter), 905, 1.05, t, "#22c55e", 1, 1, -1);
+  const sag = 60 + (1 - (gap - 300) / 440) * 160;
+  thread(catenary(L[0], L[1], R[0], R[1], sag), 1, 6);
+  // little heart where the thread dips lowest, on the beat
+  const bt = beat(t);
+  g.globalAlpha = w * (0.3 + bt.pulse * 0.7);
+  heart(960, (L[1] + R[1]) / 2 + sag + 8, 14 + bt.pulse * 6, RED);
+  g.restore();
+}
+
+function heart(x, y, s, col) {
+  g.fillStyle = col; g.beginPath();
+  g.moveTo(x, y + s * 0.9);
+  g.bezierCurveTo(x - s * 1.6, y - s * 0.2, x - s * 0.6, y - s * 1.3, x, y - s * 0.4);
+  g.bezierCurveTo(x + s * 0.6, y - s * 1.3, x + s * 1.6, y - s * 0.2, x, y + s * 0.9);
+  g.fill();
+}
+
+/** Chorus: the 4 team spirits hold ribbons that tie into one big bow above the stage. */
+function sceneChorus(t, w, big = 0) {
+  if (w <= 0) return;
+  g.save(); g.globalAlpha = w;
+  const t0 = sceneStart("chorus", t), u = t - t0;
+  const grow = ease(u / 2.2);
+  const B = [960, 175];
+  const pos = [[170, 330], [520, 250], [1400, 250], [1750, 330]];
+  // fairy-light garlands between spirits along the top
+  const garland = catenary(0, 60, W, 60, 70, 60);
+  bulbs(garland, 34, t, 1, 7);
+  pos.forEach(([x, y], i) => {
+    const hand = [x, y + 70];
+    const sway = Math.sin(beat(t).b * Math.PI / 2 + i) * 30;
+    const pts = [hand, [lerp(x, B[0], 0.5), lerp(y, B[1], 0.5) + 90 + sway], B];
+    thread(pts, grow, 7);
+    bulbs(pts, 6, t + i, grow, 6);
+  });
+  pos.forEach(([x, y], i) => spirit(x, y, 62, t, i, i));
+  if (grow > 0.9) bow(B[0], B[1], 0.9 * back((u - 1.9) / 0.6), t);
+  g.restore();
+}
+
+/** Quiet dip: the thread frays apart in the middle and drifts. */
+function sceneDip(t, w) {
+  if (w <= 0) return;
+  g.save(); g.globalAlpha = w;
+  const t0 = sceneStart("dip", t), u = t - t0;
+  const apart = smooth(u / 4) * 120 - smooth((u - 6) / 2) * 120;
+  const wav = (x0, x1, dir) => Array.from({ length: 30 }, (_, i) => { const f = i / 29; return [lerp(x0, x1, f), 520 + Math.sin(f * 6 + t * 1.2 + dir) * 26 + f * dir * apart * 0.2]; });
+  const a = thread(wav(-40, 960 - apart, 1), 1, 5);
+  const b = thread(wav(W + 40, 960 + apart, -1), 1, 5);
+  // frayed fibres at both ends
+  for (const [e, dir] of [[a, 1], [b, -1]]) {
+    if (!e) continue;
+    g.strokeStyle = "rgba(255,120,140,0.8)"; g.lineWidth = 1.6;
+    for (let k = 0; k < 6; k++) { g.beginPath(); g.moveTo(e[0], e[1]); g.quadraticCurveTo(e[0] + dir * 14, e[1] + (k - 2.5) * 5, e[0] + dir * (20 + k * 2), e[1] + (k - 2.5) * 9 + Math.sin(t * 3 + k) * 3); g.stroke(); }
+  }
+  g.restore();
+}
+
+// --- polaroid memories of today ---
+const MEMORIES = [
+  { cap: "いすとりゲーム", draw: drawMemChairs },
+  { cap: "ジェスチャー", draw: drawMemGesture },
+  { cap: "チーム はっぴょう", draw: drawMemCards },
+  { cap: "プレゼント", draw: drawMemGift },
+  { cap: "しゃしん", draw: drawMemPhoto },
+  { cap: "メリークリスマス", draw: drawMemTree },
+];
+function person(x, y, s, col, arms = 0) {
+  g.fillStyle = col; g.beginPath(); g.arc(x, y - 30 * s, 11 * s, 0, 7); g.fill();
+  g.beginPath(); g.roundRect(x - 10 * s, y - 18 * s, 20 * s, 26 * s, 6 * s); g.fill();
+  g.strokeStyle = col; g.lineWidth = 6 * s; g.lineCap = "round";
+  g.beginPath(); g.moveTo(x - 9 * s, y - 12 * s); g.lineTo(x - 20 * s, y - 12 * s - arms * 18 * s); g.moveTo(x + 9 * s, y - 12 * s); g.lineTo(x + 20 * s, y - 12 * s - arms * 18 * s); g.stroke();
+  g.beginPath(); g.moveTo(x - 5 * s, y + 8 * s); g.lineTo(x - 7 * s, y + 24 * s); g.moveTo(x + 5 * s, y + 8 * s); g.lineTo(x + 7 * s, y + 24 * s); g.stroke();
+}
+function drawMemChairs(t) {
+  g.fillStyle = "#ffe8b0"; g.fillRect(-100, -100, 200, 200);
+  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.4, x = Math.cos(a) * 52, y = Math.sin(a) * 30 + 30;
+    g.fillStyle = "#8b5a2b"; g.fillRect(x - 12, y - 22, 24, 6); g.fillRect(x - 12, y - 22, 4, 30); g.fillRect(x + 8, y - 16, 4, 24); }
+  person(-60, 0, 1, "#3b82f6", 1); person(55, -6, 1, "#ef4444", 1); person(0, -30, 0.9, "#22c55e", 0);
+  g.fillStyle = INK; g.font = `900 34px ${SANS}`; g.textAlign = "center"; g.fillText("♪", -70, -60); g.fillText("♫", 70, -66);
+}
+function drawMemGesture(t) {
+  g.fillStyle = "#d6f5e3"; g.fillRect(-100, -100, 200, 200);
+  person(-35, 40, 1.4, "#facc15", 1);
+  g.fillStyle = "#fff"; g.beginPath(); g.ellipse(45, -40, 42, 34, 0, 0, 7); g.fill();
+  g.beginPath(); g.moveTo(20, -14); g.lineTo(10, 4); g.lineTo(34, -10); g.fill();
+  g.fillStyle = "#e3263f"; g.font = `900 52px ${SANS}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("？", 45, -38);
+}
+function drawMemCards(t) {
+  g.fillStyle = "#e7e0ff"; g.fillRect(-100, -100, 200, 200);
+  TEAMS.forEach((T, i) => {
+    g.save(); g.translate(-45 + i * 30, 10); g.rotate((i - 1.5) * 0.25);
+    g.fillStyle = "#fff"; g.strokeStyle = "#ccc"; g.lineWidth = 2; g.beginPath(); g.roundRect(-30, -44, 60, 88, 6); g.fill(); g.stroke();
+    g.fillStyle = T.c; g.font = `900 40px ${SANS}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(T.s, 0, 2);
+    g.restore();
+  });
+}
+function drawMemGift(t) {
+  g.fillStyle = "#ffe0ea"; g.fillRect(-100, -100, 200, 200);
+  g.fillStyle = "#3b82f6"; g.fillRect(-45, -10, 90, 70);
+  g.fillStyle = RED; g.fillRect(-8, -10, 16, 70);
+  g.save(); g.translate(-50, -20); g.rotate(-0.35); g.fillStyle = "#2563eb"; g.fillRect(0, -16, 100, 18); g.restore();
+  g.fillStyle = GOLD; for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.35; star(Math.cos(a) * 70, -20 + Math.sin(a) * 60, 9, GOLD); }
+  g.fillStyle = INK; g.font = `900 28px ${SANS}`; g.textAlign = "center"; g.fillText("+50", 0, -70);
+}
+function drawMemPhoto(t) {
+  g.fillStyle = "#dbeafe"; g.fillRect(-100, -100, 200, 200);
+  person(-30, 50, 1.5, "#ef4444", 0.6); person(32, 52, 1.5, "#3b82f6", 0.6);
+  g.fillStyle = INK; g.beginPath(); g.roundRect(-30, -90, 60, 40, 8); g.fill();
+  g.fillStyle = "#93c5fd"; g.beginPath(); g.arc(0, -70, 12, 0, 7); g.fill();
+  heart(0, -20, 12, RED);
+}
+function drawMemTree(t) {
+  g.fillStyle = "#1e1b4b"; g.fillRect(-100, -100, 200, 200);
+  g.fillStyle = "#15803d"; g.beginPath(); g.moveTo(0, -75); g.lineTo(60, 55); g.lineTo(-60, 55); g.fill();
+  g.fillStyle = "#7c4a1e"; g.fillRect(-10, 55, 20, 22);
+  star(0, -78, 14, GOLD);
+  ["#ff6b8b", "#7dd3fc", "#ffd166", "#86efac"].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(-30 + i * 20, 10 + (i % 2) * 20, 6, 0, 7); g.fill(); });
+}
+function star(x, y, r, col) {
+  g.fillStyle = col; g.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; g[i ? "lineTo" : "moveTo"](x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  g.closePath(); g.fill();
+}
+function polaroid(x, y, s, rot, mem, t) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s);
+  g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(-112, -96, 232, 272);
+  g.fillStyle = CREAM; g.fillRect(-116, -100, 232, 272);
+  g.save(); g.translate(0, 20); g.beginPath(); g.rect(-100, -100, 200, 200); g.clip(); mem.draw(t); g.restore();
+  g.fillStyle = INK; g.font = `700 22px ${SANS}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(mem.cap, 0, 148);
+  // clothes-peg
+  g.fillStyle = "#d9a066"; g.fillRect(-10, -118, 20, 34);
+  g.restore();
+}
+
+/** Memories: a clothesline of polaroids from today sliding across the top of the stage. */
+function sceneLine(t, w) {
+  if (w <= 0) return;
+  g.save(); g.globalAlpha = w;
+  const t0 = sceneStart("line", t), u = t - t0;
+  const line = catenary(-60, 120, W + 60, 120, 120, 60);
+  thread(line, ease(u / 2), 6);
+  const span = 420, shift = (u * 55) % span;
+  for (let k = -1; k < 6; k++) {
+    const x = k * span + shift - 40;
+    if (x < -260 || x > W + 260) continue;
+    const f = clamp((x + 60) / (W + 120));
+    const y = 120 + Math.sin(f * Math.PI) * 120;
+    const idx = ((k + Math.floor(u * 55 / span) * -1) % MEMORIES.length + MEMORIES.length * 10) % MEMORIES.length;
+    const drop = ease((u - 0.6 - (k + 1) * 0.25) / 0.7);
+    polaroid(x, y + 110 - (1 - drop) * 300, 0.82, Math.sin(t * 1.3 + k) * 0.06, MEMORIES[idx], t);
+  }
+  g.restore();
+}
+
+/** Bridge: the pocket watch spins faster while the thread winds around it — time passing. */
+function sceneBridge(t, w) {
+  if (w <= 0) return;
+  g.save(); g.globalAlpha = w;
+  const t0 = sceneStart("bridge", t), u = t - t0;
+  const cx = 960, cy = 280, R = 170;
+  // thread spiralling around the watch
+  const spiral = Array.from({ length: 120 }, (_, i) => { const f = i / 119, a = f * Math.PI * 6 + u * 0.6; const r = R + 30 + f * 140; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.55]; });
+  thread(spiral, smooth(u / 10), 5);
+  // watch
+  const gr = g.createRadialGradient(cx - 50, cy - 60, 20, cx, cy, R + 20);
+  gr.addColorStop(0, "#fff3b0"); gr.addColorStop(0.5, GOLD); gr.addColorStop(1, "#9a6b06");
+  g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, R + 18, 0, 7); g.fill();
+  g.fillStyle = "#fffaf0"; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+  g.strokeStyle = GOLD; g.lineWidth = 10; g.beginPath(); g.arc(cx, cy - R - 40, 22, 0, 7); g.stroke();
+  g.fillStyle = "#5b4320"; g.font = `700 30px ${MINCHO}`; g.textAlign = "center"; g.textBaseline = "middle";
+  ["XII", "III", "VI", "IX"].forEach((n, i) => { const a = i * Math.PI / 2; g.fillText(n, cx + Math.sin(a) * (R - 34), cy - Math.cos(a) * (R - 34)); });
+  const spin = u * u * 0.35; // accelerating
+  const hand = (a, len, lw, col) => { g.strokeStyle = col; g.lineWidth = lw; g.lineCap = "round"; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.sin(a) * len, cy - Math.cos(a) * len); g.stroke(); };
+  hand(spin * 0.08, R * 0.55, 10, INK); hand(spin, R * 0.8, 6, INK); hand(t * 6, R * 0.85, 2.5, RED);
+  g.fillStyle = INK; g.beginPath(); g.arc(cx, cy, 10, 0, 7); g.fill();
+  // stars gathering
+  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2 + u * 0.2, r = 330 + Math.sin(u + i) * 40; g.globalAlpha = w * smooth((u - i * 0.3) / 1); star(cx + Math.cos(a) * r * 1.6, cy + Math.sin(a) * r * 0.6, 10 + (i % 3) * 4, i % 2 ? GOLD : "#fff"); }
+  g.restore();
+}
+
+/** Final chorus: the ribbon climbs a great Christmas tree, lights follow, and the 4 teams tie one bow on top. */
+function sceneFinal(t, w) {
+  if (w <= 0) return;
+  g.save(); g.globalAlpha = w;
+  const t0 = sceneStart("final", t), u = t - t0;
+  const top = 150, base = 900, cx = 960, half = 430;
+  // glow behind the tree
+  const gl = g.createRadialGradient(cx, 520, 50, cx, 520, 700);
+  gl.addColorStop(0, `rgba(255,210,120,${0.25 * smooth(u / 6)})`); gl.addColorStop(1, "rgba(255,210,120,0)");
+  g.fillStyle = gl; g.fillRect(0, 0, W, H);
+  // tree: 4 tiers
+  for (let k = 0; k < 4; k++) {
+    const y0 = top + k * 150, y1 = top + 260 + k * 160, hw = 160 + k * 95;
+    g.fillStyle = ["#0f5132", "#11603b", "#137044", "#167f4d"][k];
+    g.beginPath(); g.moveTo(cx, y0); g.quadraticCurveTo(cx + hw * 0.4, (y0 + y1) / 2, cx + hw, y1);
+    for (let s = 0; s <= 6; s++) g.lineTo(cx + hw - (s / 6) * hw * 2, y1 + (s % 2 ? 18 : 0));
+    g.quadraticCurveTo(cx - hw * 0.4, (y0 + y1) / 2, cx, y0); g.fill();
+    g.fillStyle = "rgba(240,246,255,0.85)";
+    for (let s = 0; s < 6; s++) { g.beginPath(); g.ellipse(cx - hw + (s + 0.5) / 6 * hw * 2, y1 + 4, hw / 7, 8, 0, 0, 7); g.fill(); }
+  }
+  g.fillStyle = "#6b3f1d"; g.fillRect(cx - 40, base - 10, 80, 60);
+  // spiral ribbon from bottom to top, drawn as the lights climb
+  const climb = smooth(u / 16);
+  const spiral = Array.from({ length: 160 }, (_, i) => { const f = i / 159; const y = lerp(base - 20, top + 40, f); const hw = lerp(half, 30, f); return [cx + Math.sin(f * Math.PI * 7) * hw, y]; });
+  thread(spiral, climb, 8);
+  bulbs(spiral, 70, t, climb, 8);
+  // 4 team spirits orbit the tree
+  for (let i = 0; i < 4; i++) {
+    const a = u * 0.5 + i * Math.PI / 2;
+    const depth = Math.sin(a);
+    const x = cx + Math.cos(a) * 640, y = 520 + depth * 70;
+    spirit(x, y, 52 + depth * 10, t, i, i);
+  }
+  // the bow on top (instead of the star) once the ribbon arrives, then a burst
+  const done = (u - 16) / 0.8;
+  if (done > 0) {
+    bow(cx, top - 10, 0.75 * back(done), t);
+    const bt = beat(t);
+    for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, r = 120 + ((u - 16) * 140) % 260; g.globalAlpha = w * clamp(1 - r / 380) * (0.6 + bt.pulse * 0.4); star(cx + Math.cos(a) * r, top - 10 + Math.sin(a) * r * 0.7, 12, i % 2 ? GOLD : "#fff"); }
+  }
+  g.restore();
+}
+
+function sceneOutro(t, w) {
+  if (w <= 0) return;
+  g.save(); g.globalAlpha = w;
+  const t0 = sceneStart("outro", t), u = t - t0;
+  bow(960, 140, 0.75, t); // same spot as the bow on the tree top, so the hand-off is seamless
+  const p = smooth((u - 0.5) / 4);
+  g.font = `600 220px ${MINCHO}`; g.textAlign = "center"; g.textBaseline = "middle";
+  const tw = g.measureText(CFG.title.main).width;
+  g.save(); g.beginPath(); g.rect(0, 0, 960 - tw / 2 + tw * p, H); g.clip();
+  g.lineWidth = 12; g.strokeStyle = RED_D; g.strokeText(CFG.title.main, 960, 440); g.fillStyle = RED; g.fillText(CFG.title.main, 960, 440);
+  g.restore();
+  g.globalAlpha = w * smooth((u - 5) / 1.5);
+  g.fillStyle = GOLD; g.font = `900 84px ${SANS}`; g.fillText("メリークリスマス", 960, 660);
+  g.globalAlpha = w * smooth((u - 8) / 1.5);
+  g.fillStyle = CREAM; g.font = `700 54px ${SANS}`; g.fillText("また あおうね", 960, 760);
+  g.restore();
+}
+
+// ---------- lyrics ----------
+const isLatin = (ch) => /[A-Za-z0-9'’!?.,]/.test(ch);
+/** Vertical (縦書き) lyric at the stage edge, stitched in char by char with a needle + thread. */
+function drawVertical(L, t) {
+  const text = L.text.replace(/\s+/g, "　");
+  const chars = [...text];
+  const size = 62, gap = 6, maxPer = 12;
+  const cols = [];
+  for (let i = 0; i < chars.length; i += maxPer) cols.push(chars.slice(i, i + maxPer));
+  const dur = Math.min(L.end - L.t, 6), inT = Math.min(dur * 0.6, 0.09 * chars.length + 0.3);
+  const fade = smooth((L.end - t) / 0.5) * smooth((t - L.t) / 0.2);
+  if (fade <= 0) return;
+  const baseX = L.side ? W - 120 : 120;
+  const dir = L.side ? -1 : 1;
+  g.save(); g.globalAlpha = fade;
+  g.textAlign = "center"; g.textBaseline = "middle";
+  let n = 0, needle = null;
+  cols.forEach((col, ci) => {
+    const x = baseX + dir * ci * (size + 22);
+    col.forEach((ch, k) => {
+      const at = L.t + (n / chars.length) * inT; n++;
+      const p = clamp((t - at) / 0.18);
+      if (p <= 0) return;
+      const y = 140 + k * (size + gap);
+      g.save(); g.translate(x, y); g.scale(lerp(1.5, 1, ease(p)), lerp(1.5, 1, ease(p))); g.globalAlpha = fade * p;
+      if (isLatin(ch)) g.rotate(Math.PI / 2);
+      if ("ー〜～".includes(ch)) g.rotate(Math.PI / 2);
+      g.font = `700 ${size}px ${MINCHO}`;
+      g.lineWidth = 10; g.strokeStyle = "rgba(20,12,40,0.75)"; g.strokeText(ch, 0, 0);
+      g.fillStyle = CREAM; g.fillText(ch, 0, 0);
+      g.restore();
+      needle = [x - dir * 44, y];
+    });
+    // stitched thread beside the column, as long as the revealed text
+    const shown = clamp(n - ci * maxPer, 0, col.length);
+    if (shown > 0) thread([[x - dir * 44, 100], [x - dir * 44, 140 + (shown - 0.5) * (size + gap)]], 1, 3);
+  });
+  g.restore();
+}
+
+/** Chorus lyric: big, warm, horizontal under the bow; final chorus in gold. */
+function drawChorusLine(L, t) {
+  const text = L.text;
+  const fade = smooth((L.end - t) / 0.35) * smooth((t - L.t) / 0.15);
+  if (fade <= 0) return;
+  const bt = beat(t);
+  const size = L.final ? 92 : 82;
+  g.save(); g.globalAlpha = fade;
+  g.font = `900 ${size}px ${SANS}`; g.textAlign = "center"; g.textBaseline = "middle";
+  const y = L.final ? 455 : 430;
+  const chars = [...text];
+  const widths = chars.map((c) => g.measureText(c).width);
+  const total = widths.reduce((a, b) => a + b, 0);
+  let x = 960 - total / 2;
+  chars.forEach((ch, i) => {
+    const at = L.t + i * 0.05, p = clamp((t - at) / 0.25);
+    const cx = x + widths[i] / 2; x += widths[i];
+    if (p <= 0) return;
+    const yy = y - (1 - back(p)) * 40 - (i % 2 ? bt.pulse * 6 : 0);
+    g.save(); g.translate(cx, yy); g.globalAlpha = fade * p;
+    g.lineWidth = 16; g.lineJoin = "round"; g.strokeStyle = L.final ? RED_D : "rgba(60,20,50,0.85)"; g.strokeText(ch, 0, 0);
+    if (L.final) { const gg = g.createLinearGradient(0, -size / 2, 0, size / 2); gg.addColorStop(0, "#fff6c9"); gg.addColorStop(1, GOLD); g.fillStyle = gg; }
+    else g.fillStyle = "#fff";
+    g.fillText(ch, 0, 0);
+    g.restore();
+  });
+  g.restore();
+}
+
+function drawLyrics(t) {
+  for (const L of CFG.lines) {
+    if (t < L.t - 0.1 || t > L.end + 0.6) continue;
+    if (L.kind === "chorus") drawChorusLine(L, t); else drawVertical(L, t);
+  }
+}
+
+// ---------- frame ----------
+function vignette(k) {
+  const v = g.createRadialGradient(960, 540, 300, 960, 540, 1150);
+  v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, `rgba(5,2,15,${k})`);
+  g.fillStyle = v; g.fillRect(0, 0, W, H);
+}
+
+function draw(t) {
+  const wDip = sceneW("dip", t, 1.5);
+  const warm = Math.max(sceneW("chorus", t, 2) * 0.6, sceneW("final", t, 2));
+  drawSky(t, warm);
+  drawHills(t);
+  sceneTitle(t, sceneW("title", t));
+  sceneWalk(t, sceneW("walk", t));
+  sceneChorus(t, sceneW("chorus", t));
+  sceneDip(t, wDip);
+  sceneLine(t, sceneW("line", t));
+  sceneBridge(t, sceneW("bridge", t));
+  sceneFinal(t, sceneW("final", t, 1.5));
+  sceneOutro(t, sceneW("outro", t, 1.5));
+  drawSnow(t, 1 - wDip * 0.7, wDip > 0.5 ? 90 : 150);
+  vignette(0.45 + wDip * 0.35);
+  if (!PREVIEW_NO_TEXT) drawLyrics(t);
+  // fade from/to black
+  const fin = clamp(t / 0.8), fout = clamp((207.8 - t) / 2);
+  if (fin < 1 || fout < 1) { g.fillStyle = `rgba(0,0,0,${1 - Math.min(fin, fout)})`; g.fillRect(0, 0, W, H); }
+}
+
+const q = new URLSearchParams(location.search);
+const PREVIEW_NO_TEXT = q.has("play") && !window.MV_CFG;
+window.draw = draw;
+window.frameJpeg = (t, quality = 0.92) => { draw(t); return cv.toDataURL("image/jpeg", quality); };
+if (q.has("t")) draw(Number(q.get("t")));
+if (q.has("play")) { const s = performance.now() - Number(q.get("play") || 0) * 1000; const loop = () => { draw((performance.now() - s) / 1000); requestAnimationFrame(loop); }; loop(); }
+</script>
+</body>
+</html>
