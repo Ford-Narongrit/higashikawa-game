@@ -62,7 +62,7 @@ function Lines() {
               y={y}
               fontSize={56}
               fontWeight={900}
-              fill="#facc15"
+              fill="#ff008c"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -137,7 +137,7 @@ function Gesture() {
         </Bubble>
       </g>
       <g transform="translate(1320 330)">
-        <circle r={R} fill="none" stroke="#3f3f46" strokeWidth={22} />
+        <circle r={R} fill="none" stroke="#00000022" strokeWidth={22} />
         <motion.circle
           r={R}
           fill="none"
@@ -149,10 +149,10 @@ function Gesture() {
           animate={{ strokeDashoffset: C * (1 - left / 15) }}
           transition={{ duration: 0.9, ease: "linear" }}
         />
-        <text textAnchor="middle" dominantBaseline="central" y={-12} fontSize={96} fontWeight={900} fill="white">
+        <text textAnchor="middle" dominantBaseline="central" y={-12} fontSize={96} fontWeight={900} fill="#1b1424">
           {left}
         </text>
-        <text textAnchor="middle" y={62} fontSize={34} fontWeight={700} fill="#a1a1aa">
+        <text textAnchor="middle" y={62} fontSize={34} fontWeight={700} fill="#3b308f">
           {g2.seconds}
         </text>
       </g>
@@ -171,7 +171,7 @@ function Relay() {
             <motion.ellipse
               rx={60}
               ry={16}
-              fill="#facc15"
+              fill="#ff008c"
               initial={{ opacity: 0 }}
               animate={{ opacity: 0.8 }}
             />
@@ -190,7 +190,7 @@ function Relay() {
         y={290}
         textAnchor="middle"
         fontSize={90}
-        fill="#facc15"
+        fill="#ff008c"
         animate={{ x: [0, 60, 0] }}
         transition={{ duration: 1, repeat: Infinity }}
       >
@@ -233,7 +233,7 @@ function Answer() {
           y={-330}
           fontSize={80}
           fontWeight={900}
-          fill="#facc15"
+          fill="#ff008c"
           initial={{ opacity: 0 }}
           animate={{ opacity: [0, 0, 1, 1], y: [0, 0, -20, -20] }}
           transition={{ ...loop, times: [0, 0.5, 0.6, 1] }}
@@ -291,19 +291,19 @@ function GestureRounds() {
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: i * 0.6 }}
           className={`flex w-[30vw] flex-col items-center gap-[1.5vh] rounded-[2vw] py-[4vh] ${
-            i ? "bg-red-600/30 ring-[0.3vw] ring-red-500" : "bg-white/10"
+            i ? "bg-red-100 ring-[0.3vw] ring-red-500" : "bg-white ring-[0.3vw] ring-[#1b1424]"
           }`}
         >
           <p className="text-[4vw] font-black">
             <Furi text={label} />
           </p>
           <p className="text-[6vw] leading-none">⏱</p>
-          <p className="text-[3.5vw] font-black text-yellow-300">
+          <p className="text-[3.5vw] font-black text-[#ff008c]">
             <Furi text={g2.minutes} />
           </p>
           {i === 1 && (
             <motion.p
-              className="text-[2.4vw] font-black text-red-300"
+              className="text-[2.4vw] font-black text-red-600"
               animate={{ scale: [1, 1.1, 1] }}
               transition={{ duration: 1, repeat: Infinity }}
             >

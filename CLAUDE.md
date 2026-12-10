@@ -131,7 +131,7 @@ stage_videos id, slot ('show1'|'show2'|'other'), title, path (bucket private 'vi
 ### `/screen` (จอเวที) — แล็ปท็อปต่อโปรเจกเตอร์ 16:9 เต็มจอ
 เปลี่ยนมุมมองตาม `game_state.screen_view` ที่ Ford สั่งจาก `/admin`
 
-**ธีมร่วม (Ford 2026-12-10):** join / teams / rules1 / game1 / rules2 / game2 ใช้ฉาก Wonderland × Christmas เดียวกับหน้าคะแนน (`WonderlandBackdrop` วางครั้งเดียวใน `ScreenApp` ไม่กระพริบตอนเปลี่ยนหน้า) · หัวข้อทอง (`StageTitle`) · กล่องเป็นกระดาษครีม (`components/screen/WonderlandUI.tsx`) · QR บนไพ่ · หลังไพ่ทีมเป็นลายไพ่ · ตัวจับเวลาเกม 2 เป็นนาฬิกาพกเดียวกับตัวจับเวลาพัก · ดูตัวอย่างได้ที่ `/screen/theme-test?view=join|cards|teams|rules1&step=0|game1|game1stop|game2`
+**หนังสือนิทาน (Ford 2026-12-10):** join / teams / rules1 / game1 / rules2 / game2 เป็นหน้าหนังสือเต็มจอ 「ひがしかわ ものがたり」 (`components/screen/book/Book.tsx`) · เปลี่ยนหน้า/เปลี่ยนขั้นกติกา = พลิกหน้า (`PageTurner`) · แต่ละบทมีชื่อบท + บรรยายแบบนิทาน 1 บรรทัด (`copy.book`) · สีป็อปแบบ aardvarkbookclub.com (เหลือง/ชมพู/ฟ้าอมเขียว/ม่วง + หมึกดำ + โน้ตลายมือ Klee) · ตัวละครในภาพกติกาและเกม 1 เป็นหุ่นเงาทหารไพ่แบบ MV 恋 (`Person` ใน `rules/figures.tsx`) · หน้าคะแนน/ตัวจับเวลาพัก/เครดิต ยังเป็นธีมกลางคืน Wonderland · ดูตัวอย่าง `/screen/theme-test?view=join|cards|teams|rules1&step=0|game1|game1stop|game2` (← → พลิกหน้า)
 
 **`join`**
 - QR ขนาดใหญ่ของ URL ที่ deploy แล้ว

@@ -169,7 +169,7 @@ function Fewer() {
           </motion.g>
         ))}
       </AnimatePresence>
-      <text x={1260} y={230} textAnchor="middle" fontSize={64} fontWeight={900} fill="#facc15">
+      <text x={1260} y={230} textAnchor="middle" fontSize={64} fontWeight={900} fill="#ff008c">
         🪑 × {k}
       </text>
       {k === 1 && (
@@ -213,7 +213,7 @@ function Rounds() {
       {TEAM_COLORS.map((c, i) => (
         <MiniCircle key={c} x={200 + (i % 2) * 330} y={250 + Math.floor(i / 2) * 260} color={c} chairs={3} people={5} />
       ))}
-      <text x={365} y={630} textAnchor="middle" fontSize={44} fontWeight={900} fill="white">
+      <text x={365} y={630} textAnchor="middle" fontSize={44} fontWeight={900} fill="#1b1424">
         {g1.roundsTeam}
       </text>
       <motion.text
@@ -222,7 +222,7 @@ function Rounds() {
         textAnchor="middle"
         fontSize={120}
         fontWeight={900}
-        fill="#facc15"
+        fill="#ff008c"
         animate={{ x: [0, 40, 0] }}
         transition={{ duration: 1.2, repeat: Infinity }}
       >
@@ -245,7 +245,7 @@ function Rounds() {
           </motion.g>
         ))}
       </g>
-      <text x={1250} y={630} textAnchor="middle" fontSize={44} fontWeight={900} fill="white">
+      <text x={1250} y={630} textAnchor="middle" fontSize={44} fontWeight={900} fill="#1b1424">
         {g1.roundsAll}
       </text>
     </Svg>
@@ -284,7 +284,7 @@ function Podium() {
             <g transform={`translate(${p.x} ${floor - p.h})`}>
               <Person color={p.color} arms="up" />
             </g>
-            <text x={p.x} y={floor - p.h - 175} textAnchor="middle" fontSize={64} fontWeight={900} fill="#facc15">
+            <text x={p.x} y={floor - p.h - 175} textAnchor="middle" fontSize={64} fontWeight={900} fill="#ff008c">
               +{p.pts}
             </text>
           </motion.g>
@@ -304,7 +304,7 @@ function Promises() {
           initial={{ y: 40, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: i * 0.4 }}
-          className="flex w-[24vw] flex-col items-center gap-[2vh] rounded-[2vw] border-[0.3vw] border-[#f5c542] bg-[#fffdf6] py-[4vh] text-[#2a1f3d] shadow-[0_0.8vh_0_#00000066]"
+          className="flex w-[24vw] flex-col items-center gap-[2vh] rounded-[2vw] border-[0.3vw] border-[#1b1424] bg-white py-[4vh] text-[#1b1424] shadow-[0.6vw_0.6vw_0_#1b1424]"
         >
           <div className="relative text-[9vw] leading-none">
             {p.icon}

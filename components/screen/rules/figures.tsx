@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { motion } from "framer-motion";
 
 export const SKIN = "#f6d2b0";
-export const CHAIR = "#f2c14e";
+export const CHAIR = "#3b308f";
 export const STAFF = "#475569";
 /** Team colours (♠ ♥ ♦ ♣) — same as the teams table. */
 export const TEAM_COLORS = ["#2563eb", "#dc2626", "#eab308", "#16a34a"];
@@ -12,7 +12,16 @@ export const MIXED = ["#2563eb", "#dc2626", "#eab308", "#16a34a", "#dc2626", "#2
 
 type Arms = "down" | "up" | "wave" | "point";
 
-/** Simple person. `arms="wave"` animates both arms (gesturing). */
+/** Shadow-puppet ink + the page colour that shows through cut-outs (set by BookPage as --page). */
+export const INK = "#1b1424";
+const HOLE = { fill: "var(--page, #fffaf0)" } as const;
+const SUIT_OF: Record<string, string> = { "#2563eb": "♠", "#dc2626": "♥", "#eab308": "♦", "#16a34a": "♣" };
+
+/**
+ * A card-soldier shadow puppet (same family as the 恋 MV): black card body with the suit cut out and
+ * backed by the team colour, profile head with a crown, jointed arms, held on a rod from below.
+ * Anchor = centre under the feet. Props kept from the old figure so every scene works unchanged.
+ */
 export function Person({
   color,
   arms = "down",
@@ -26,83 +35,83 @@ export function Person({
   sitting?: boolean;
   face?: "smile" | "sad" | "wow";
 }) {
-  const body = dim ? "#52525b" : color;
+  const suit = SUIT_OF[color] ?? "♥";
   const lift = sitting ? 26 : 0;
+  const arm = (side: -1 | 1, rot: number | number[], delay = 0) => {
+    const shape = (
+      <>
+        <rect x={side * 28 - 5} y={-100} width={10} height={30} rx={5} fill={INK} />
+        <rect x={side * 28 - 4.5} y={-74} width={9} height={28} rx={4.5} fill={INK} />
+        <circle cx={side * 28} cy={-44} r={7} fill={INK} />
+      </>
+    );
+    // SVG-native rotation around the shoulder pin (exact pivot, no CSS transform-box surprises)
+    return Array.isArray(rot) ? (
+      <g>
+        <animateTransform
+          attributeName="transform"
+          type="rotate"
+          values={rot.map((r) => `${r} ${side * 28} -98`).join(";")}
+          dur="1.6s"
+          begin={`${delay}s`}
+          repeatCount="indefinite"
+          calcMode="spline"
+          keySplines={rot.slice(1).map(() => "0.45 0 0.55 1").join(";")}
+        />
+        {shape}
+      </g>
+    ) : (
+      <g transform={`rotate(${rot} ${side * 28} -98)`}>{shape}</g>
+    );
+  };
   return (
-    <g opacity={dim ? 0.55 : 1}>
+    <g opacity={dim ? 0.35 : 1}>
+      {/* the puppeteer rocks it gently on its rod (pivot at the feet) */}
+      <animateTransform attributeName="transform" type="rotate" values="-2.5 0 0;2.5 0 0;-2.5 0 0" dur="2.4s" repeatCount="indefinite" />
+      {/* the puppeteer's rod */}
+      <line x1={0} y1={-60 + lift} x2={8} y2={90} stroke={INK} strokeWidth={2.5} opacity={0.75} />
       {/* legs */}
       {sitting ? (
         <>
-          <rect x={-18} y={-34} width={34} height={12} rx={6} fill="#1e293b" />
-          <rect x={4} y={-30} width={12} height={30} rx={6} fill="#1e293b" />
-          <rect x={-18} y={-30} width={12} height={30} rx={6} fill="#1e293b" />
+          <rect x={-20} y={-36} width={36} height={10} rx={5} fill={INK} />
+          <rect x={6} y={-32} width={10} height={32} rx={5} fill={INK} />
+          <rect x={-20} y={-32} width={10} height={32} rx={5} fill={INK} />
         </>
       ) : (
         <>
-          <rect x={-17} y={-40} width={13} height={40} rx={6} fill="#1e293b" />
-          <rect x={4} y={-40} width={13} height={40} rx={6} fill="#1e293b" />
+          <rect x={-16} y={-44} width={11} height={44} rx={4} fill={INK} />
+          <rect x={5} y={-44} width={11} height={44} rx={4} fill={INK} />
+          <path d="M-16 -4 h14 l6 5 h-20z M5 -4 h14 l6 5 h-20z" fill={INK} />
         </>
       )}
       <g transform={`translate(0 ${lift})`}>
-        {/* arms */}
         {arms === "wave" ? (
           <>
-            <motion.rect
-              x={-34}
-              y={-92}
-              width={12}
-              height={44}
-              rx={6}
-              fill={body}
-              style={{ originX: "50%", originY: "10%" }}
-              animate={{ rotate: [20, 150, 60, 170, 20] }}
-              transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-            />
-            <motion.rect
-              x={22}
-              y={-92}
-              width={12}
-              height={44}
-              rx={6}
-              fill={body}
-              style={{ originX: "50%", originY: "10%" }}
-              animate={{ rotate: [-20, -170, -60, -150, -20] }}
-              transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut", delay: 0.2 }}
-            />
+            {arm(-1, [20, 150, 60, 170, 20])}
+            {arm(1, [-20, -170, -60, -150, -20], 0.2)}
           </>
         ) : (
           <>
-            <rect
-              x={-34}
-              y={-92}
-              width={12}
-              height={44}
-              rx={6}
-              fill={body}
-              transform={arms === "up" ? "rotate(160 -28 -88)" : "rotate(12 -28 -88)"}
-            />
-            <rect
-              x={22}
-              y={-92}
-              width={12}
-              height={44}
-              rx={6}
-              fill={body}
-              transform={
-                arms === "up" ? "rotate(-160 28 -88)" : arms === "point" ? "rotate(-100 28 -88)" : "rotate(-12 28 -88)"
-              }
-            />
+            {arm(-1, arms === "up" ? 160 : 14)}
+            {arm(1, arms === "up" ? -160 : arms === "point" ? -100 : -14)}
           </>
         )}
-        {/* body */}
-        <rect x={-24} y={-96} width={48} height={60} rx={18} fill={body} />
-        {/* head */}
-        <circle cy={-118} r={24} fill={dim ? "#a1a1aa" : SKIN} />
-        <circle cx={-8} cy={-121} r={3} fill="#1f2937" />
-        <circle cx={8} cy={-121} r={3} fill="#1f2937" />
-        {face === "smile" && <path d="M-8 -110 Q0 -103 8 -110" stroke="#1f2937" strokeWidth={3} fill="none" strokeLinecap="round" />}
-        {face === "sad" && <path d="M-8 -105 Q0 -112 8 -105" stroke="#1f2937" strokeWidth={3} fill="none" strokeLinecap="round" />}
-        {face === "wow" && <circle cy={-108} r={5} fill="#1f2937" />}
+        {/* card body with the suit cut out (team colour behind it) */}
+        <rect x={-27} y={-106} width={54} height={70} rx={7} fill={INK} />
+        <rect x={-22} y={-101} width={44} height={60} rx={4} fill="none" stroke="var(--page, #fffaf0)" strokeWidth={1.6} />
+        <text x={0} y={-60} textAnchor="middle" fontSize={34} fill={dim ? "#9ca3af" : color}>
+          {suit}
+        </text>
+        {/* ruff */}
+        <path d="M-22 -106 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l4 6z" fill={INK} />
+        {/* head in profile + crown */}
+        <circle cx={0} cy={-128} r={17} fill={INK} />
+        <path d="M14 -134 L24 -126 L15 -122 L16 -116 L8 -113z" fill={INK} />
+        <path d="M-14 -140 v-16 l7 8 l7 -12 l7 12 l7 -8 v16z" fill={INK} />
+        <circle cx={7} cy={-131} r={2.6} style={HOLE} />
+        {face === "smile" && <path d="M8 -121 q4 3 8 -1" stroke="var(--page, #fffaf0)" strokeWidth={2} fill="none" />}
+        {face === "sad" && <path d="M8 -119 q4 -3 8 1" stroke="var(--page, #fffaf0)" strokeWidth={2} fill="none" />}
+        {face === "wow" && <circle cx={12} cy={-120} r={3} style={HOLE} />}
       </g>
     </g>
   );

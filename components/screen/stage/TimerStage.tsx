@@ -6,7 +6,7 @@ import { Furi } from "@/components/Furi";
 import { copy } from "@/lib/copy";
 import type { GameState } from "@/lib/types";
 import { PocketWatch } from "../leaderboard/Wonderland";
-import { CREAM, goldText, INK, PaperPill, StageTitle } from "../WonderlandUI";
+import { BOOK_INK, HOT, INDIGO } from "../book/Book";
 
 const s2 = copy.stage.game2;
 const g2 = copy.rules.game2;
@@ -45,22 +45,18 @@ export function TimerStage({ state }: { state: GameState }) {
   const round2 = state.game_round === 2;
 
   return (
-    <div className="relative flex h-full flex-col px-[4vw] pb-[3vh] pt-[6vh]">
-      <header className="flex items-center justify-between">
-        <StageTitle>
-          <Furi text={g2.title} />
-        </StageTitle>
-        <span className="text-[2.6vw]">
-          <PaperPill gold={!round2}>
-            <Furi text={round2 ? g2.round2 : g2.round1} />
-            {round2 && " 🔥"}
-          </PaperPill>
-        </span>
-      </header>
+    <div className="relative flex h-full flex-col">
+      <span
+        className="absolute -top-[13vh] right-0 -rotate-3 rounded-full border-[0.25vw] px-[1.4vw] py-[0.4vh] text-[2.4vw] font-black text-white [&_rt]:text-[0.4em]"
+        style={{ background: round2 ? "#ed2630" : HOT, borderColor: BOOK_INK, boxShadow: `0.3vw 0.3vw 0 ${BOOK_INK}` }}
+      >
+        <Furi text={round2 ? g2.round2 : g2.round1} />
+        {round2 && " 🔥"}
+      </span>
 
       <div className="flex min-h-0 flex-1 items-center justify-center gap-[5vw]">
         {/* the White Rabbit's pocket watch (same as the break clock) */}
-        <div className="relative aspect-[440/490] h-full max-h-[66vh]">
+        <div className="relative aspect-[440/490] h-full max-h-[60vh]">
           <PocketWatch frac={left / total} seconds={Math.ceil(left / 1000)} urgent={urgent || done} />
           <div className="absolute inset-x-0 top-[55%] flex -translate-y-1/2 justify-center">
             <motion.span
@@ -79,7 +75,7 @@ export function TimerStage({ state }: { state: GameState }) {
             <motion.p
               key={phase}
               className={`font-black leading-tight ${phase === "end" ? "text-[7vw] text-red-500 [-webkit-text-stroke:0.2vw_white]" : "text-[4vw]"}`}
-              style={phase === "end" ? undefined : phase === "paused" ? { color: "#fde68a" } : goldText}
+              style={phase === "end" ? undefined : phase === "paused" ? { color: INDIGO } : { color: BOOK_INK }}
               initial={{ scale: phase === "end" ? 2 : 1, opacity: 0, y: phase === "end" ? 0 : 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
@@ -92,8 +88,8 @@ export function TimerStage({ state }: { state: GameState }) {
             s2.tips.map((tip) => (
               <div
                 key={tip.icon}
-                className="flex items-center gap-[1.2vw] rounded-[1.2vw] px-[1.5vw] py-[1.5vh] shadow-[0_0.6vh_0_#00000055]"
-                style={{ background: CREAM, color: INK }}
+                className="flex items-center gap-[1.2vw] rounded-[1.2vw] border-[0.25vw] bg-white px-[1.5vw] py-[1.2vh]"
+                style={{ color: BOOK_INK, borderColor: BOOK_INK, boxShadow: `0.4vw 0.4vw 0 ${BOOK_INK}` }}
               >
                 <span className="text-[3.5vw] leading-none">{tip.icon}</span>
                 <span className="text-[2.6vw] font-black [&_rt]:text-[0.45em]">
