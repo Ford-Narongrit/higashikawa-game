@@ -23,8 +23,8 @@ const cv = document.getElementById("c");
 const g = cv.getContext("2d");
 const CFG = window.MV_CFG || {
   beat0: 0.53, spb: 0.56604,
-  scenes: { title: [[0, 9.9]], walk: [[9.9, 44.2]], chorus: [[44.2, 78.8], [103.1, 136.8]], dip: [[78.8, 87]],
-    line: [[87, 103.1]], bridge: [[136.8, 152.9]], final: [[152.9, 190.5]], outro: [[190.5, 210]] },
+  scenes: { title: [[0, 9.9]], walk: [[9.9, 44.2]], chorus: [[44.2, 78.8], [103.1, 136.5]], dip: [[78.8, 87]],
+    line: [[87, 103.1]], bridge: [[136.5, 152.9]], final: [[152.9, 190.5]], outro: [[190.5, 210]] },
   title: { main: "結び", sub: "musubi" }, lines: [],
 };
 const PLUM = "#6b3557", PLUM_D = "#4a2140", APRI = "#f6b46e", CREAM = "#ffe2bd", NIGHT = "#140a12", RED = "#d8283a";
@@ -347,7 +347,7 @@ function drawLyric(L, idx, t, look) {
   const size = L.final ? 78 : chorus ? 74 : 64;
   const ps = pieces(L.text, L.final ? 7 : 10);
   const nChars = [...L.text].length;
-  const per = clamp((L.end - L.t) * 0.75 / nChars, 0.05, 0.22);   // typed at the pace of the singing
+  const per = clamp((L.end - L.t) * 0.35 / nChars, 0.035, 0.09);   // whole line typed in the first third of the phrase
   const side = (chorus ? idx : L.side) % 2;
   g.font = `700 ${size}px ${TYPE}`;
   const widths = ps.map((p) => [...p].reduce((a, c) => a + g.measureText(c).width * 1.06, 0));

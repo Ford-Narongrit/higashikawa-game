@@ -13,10 +13,10 @@ for line in (d.get("syncedLyrics") or "").splitlines():
 SCENES = {
     "title":  [[0, 9.9]],
     "walk":   [[9.9, 44.2]],
-    "chorus": [[44.2, 78.8], [103.1, 136.8]],
+    "chorus": [[44.2, 78.8], [103.1, 136.5]],
     "dip":    [[78.8, 87.0]],
     "line":   [[87.0, 103.1]],
-    "bridge": [[136.8, 152.9]],
+    "bridge": [[136.5, 152.9]],
     "final":  [[152.9, 190.5]],
     "outro":  [[190.5, 210]],
 }
@@ -26,8 +26,9 @@ def scene_at(t):
             if a <= t < b: return k
     return "outro"
 
-# the singing starts ~0.33 s after the lrclib timestamps (measured on this recording)
-OFFSET = 0.3
+# lrclib 40035555 timestamps as-is, shown a touch early (lyric videos lead the voice slightly).
+# A +0.3 s delay was tried and felt late (Ford, 2026-12-10).
+OFFSET = -0.1
 # Ford: leave out the hummed "Mm, ..." line
 SKIP = lambda text: text.startswith("Mm")
 rows = [(t + OFFSET, x) for t, x in rows]

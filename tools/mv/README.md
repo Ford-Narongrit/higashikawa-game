@@ -34,7 +34,7 @@ ffmpeg -i master.mp4 -c:v libx264 -preset slow -b:v 1300k -maxrate 2600k -bufsiz
 ```bash
 mkdir -p tools/mv/private/musubi
 # เพลง: ดาวน์โหลดจาก bucket music ช่อง show2 → tools/mv/private/musubi/song.mp3
-curl https://lrclib.net/api/get/39025462 -o tools/mv/private/musubi/lrc.json
+curl https://lrclib.net/api/get/40035555 -o tools/mv/private/musubi/lrc.json
 python3 tools/mv/musubi/build_cfg.py tools/mv/private/musubi/lrc.json tools/mv/private/musubi/cfg.json   # ~106 BPM, beat0 0.53
 CRF=14 node tools/mv/render.mjs "$PWD/tools/mv/musubi/render.html" tools/mv/private/musubi/cfg.json tools/mv/private/musubi/song.mp3 tools/mv/private/musubi/master.mp4
 # แล้วบีบแบบ 2-pass เหมือนด้านบน (1500k) → ~42MB
