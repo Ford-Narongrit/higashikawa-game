@@ -19,14 +19,6 @@ import { DanceStage } from "./stage/DanceStage";
 import { TimerStage } from "./stage/TimerStage";
 import { BOOK_INK, BOOK_PAGES, BookPage, hand, HOT, INDIGO, NOTE, PageTurner, TEXT } from "./book/Book";
 
-/** Page numbers of the storybook: join 1 · teams 2 · rules1 steps · game1 · rules2 steps · game2. */
-const R1 = copy.rules.game1.steps.length;
-const R2 = copy.rules.game2.steps.length;
-function pageOf(view: string, step: number) {
-  const s1 = Math.min(step, R1 - 1), s2 = Math.min(step, R2 - 1);
-  return { join: 1, teams: 2, rules1: 3 + s1, game1: 3 + R1, rules2: 4 + R1 + s2, game2: 4 + R1 + R2 }[view] ?? 1;
-}
-
 // three.js only runs in the browser; also keeps it out of the bundle until the tree is shown.
 const TreeView = dynamic(() => import("./tree/TreeView").then((m) => m.TreeView), { ssr: false });
 
@@ -144,7 +136,7 @@ export function StoryBook({ state, players, musicPlaying }: { state: GameState; 
   const view = state.screen_view;
   const step = state.rules_step ?? 0;
   const isRules = view === "rules1" || view === "rules2";
-  const spec = { ...BOOK_PAGES[view], page: pageOf(view, step) };
+  const spec = BOOK_PAGES[view];
   return (
     <PageTurner pageKey={isRules ? `${view}-${step}` : view}>
       <BookPage spec={spec}>

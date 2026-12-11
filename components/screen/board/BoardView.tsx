@@ -77,9 +77,6 @@ export function BoardStage({ notes, photos }: { notes: BoardNote[] | null; photo
           📌 {copy.screen.board.title}
         </h1>
         <span className="text-[1.9vw] font-bold text-white/85">{copy.screen.board.sub}</span>
-        <span className="rounded-full bg-white/15 px-[1vw] text-[1.8vw] font-black tabular-nums text-white">
-          📷 {photos?.length ?? 0}　📝 {notes?.length ?? 0}
-        </span>
       </header>
 
       <div className="absolute bottom-[4vh] left-[4vw] right-[4vw] top-[13vh] overflow-hidden">

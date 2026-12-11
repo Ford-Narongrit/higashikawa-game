@@ -174,7 +174,6 @@ export const copy = {
     board: {
       title: "みんなの おもいで",
       sub: "しゃしんと メッセージ",
-      count: (n: number) => `${n}まい`,
       empty: "さいしょの メッセージを まってるよ…",
     },
   },
@@ -248,7 +247,6 @@ export const copy = {
     teams: { chapter: "だい1しょう", title: "4つの くに", narration: "みんなは ♠ ♥ ♦ ♣ の 4つの くにに わかれました。" },
     game1: { chapter: "だい2しょう", title: "{椅子|いす}とりゲーム", narration: "トランプの へいたいたちが、おんがくに あわせて あるきだしました…" },
     game2: { chapter: "だい3しょう", title: "ジェスチャー{天才|てんさい}！", narration: "こんどは ことばを つかえない くにの おはなし…" },
-    page: (n: number) => `p.${n}`,
   },
 
   // ---- จอเวทีระหว่างเล่นเกม (screen_view = game1 / game2) ----

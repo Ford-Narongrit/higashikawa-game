@@ -19,10 +19,10 @@ export const hand = { fontFamily: '"Hiragino Sans", "Hiragino Kaku Gothic ProN",
 const HEAVY = '"Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif';
 
 type Chapter = { chapter: string; title: string; narration: string };
-export type BookPageSpec = { chapter: Chapter; page: number; paper: string; blob: string; blob2: string };
+export type BookPageSpec = { chapter: Chapter; paper: string; blob: string; blob2: string };
 
 /** Paper colour + wavy blob colours per chapter (aardvark-like pop palette). */
-export const BOOK_PAGES: Record<string, Omit<BookPageSpec, "page">> = {
+export const BOOK_PAGES: Record<string, BookPageSpec> = {
   // deep versions of the pop palette so the text and the demo stand out (Ford: the light pages were too bright)
   join: { chapter: copy.book.join, paper: "#2b2470", blob: "#3a3192", blob2: "#4c41b8" },
   teams: { chapter: copy.book.teams, paper: "#4f1240", blob: "#6a1a57", blob2: "#8f2176" },
@@ -61,7 +61,7 @@ function Blobs({ a, b }: { a: string; b: string }) {
   );
 }
 
-/** One full-screen storybook page: chapter + title + a handwritten narration line, page number, curled corner. */
+/** One full-screen storybook page: chapter + title + a handwritten narration line, curled corner. */
 export function BookPage({ spec, children, header = true }: { spec: BookPageSpec; children: ReactNode; header?: boolean }) {
   const { chapter } = spec;
   return (
@@ -97,10 +97,7 @@ export function BookPage({ spec, children, header = true }: { spec: BookPageSpec
         )}
         <div className="relative min-h-0 flex-1">{children}</div>
       </div>
-      {/* page number + curled corner */}
-      <p className="absolute bottom-[2.2vh] right-[6vw] text-[2vw]" style={{ ...hand, color: NOTE }}>
-        {copy.book.page(spec.page)}
-      </p>
+      {/* curled corner */}
       <div
         className="pointer-events-none absolute bottom-0 right-0 h-[7vw] w-[7vw]"
         style={{ background: `linear-gradient(135deg, transparent 50%, #00000033 50%, #fffaf0 56%, #e8dfcc 100%)` }}
