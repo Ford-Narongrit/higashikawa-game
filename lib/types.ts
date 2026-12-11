@@ -20,6 +20,8 @@ export type GameState = {
   photo_open: boolean;
   /** Players can post sticky notes to the message board. */
   board_open: boolean;
+  /** The photobooth page (/booth) can be used. */
+  booth_open: boolean;
   screen_view: ScreenView;
   /** Which step of the rules explainer the stage screen shows (rules1 / rules2 views). */
   rules_step: number;

@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { copy } from "@/lib/copy";
 import { teamById } from "@/lib/teams";
@@ -287,6 +288,19 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
         <BoxPanel token={token!} open={me!.state.box_open} team={team} initialCode={initialBoxCode} />
         <PhotoPanel token={token!} open={me!.state.photo_open} />
         <BoardPanel token={token!} open={me!.state.board_open} />
+        <section className="rounded-3xl bg-black/35 p-4 text-center backdrop-blur">
+          <h2 className="mb-1 text-lg font-bold text-white">📸 {copy.booth.title}</h2>
+          {me!.state.booth_open ? (
+            <>
+              <p className="mb-3 text-white/85">{copy.booth.cardSub}</p>
+              <Link href="/booth" className="block min-h-14 rounded-2xl bg-white px-5 py-3 text-xl font-bold text-black">
+                {copy.booth.enter}
+              </Link>
+            </>
+          ) : (
+            <p className="text-white/80">{copy.booth.closed}</p>
+          )}
+        </section>
         <ScoreList scores={me!.scores} myTeamId={team.id} />
       </Screen>
     </div>

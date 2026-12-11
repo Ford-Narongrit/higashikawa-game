@@ -87,7 +87,7 @@ notes        id, player_id, body (≤40 ตัว, ≤3 บรรทัด), col
 board_notes  id, body, color, tilt, created_at — สำเนาไม่มีชื่อเฉพาะที่ไม่ถูกซ่อน (trigger ดูแล)
              anon อ่านได้ + realtime · ซ่อน = ลบแถวออก (realtime DELETE)
 ```
-game_state มี `board_open` และ screen_view `'board'` ด้วย
+game_state มี `board_open`, `booth_open` และ screen_view `'board'` ด้วย
 
 - การใช้รหัสกล่องต้องเป็น atomic (ทำเป็น Postgres function):
   `UPDATE box_codes SET redeemed_by=…, redeemed_at=now(), points=<สุ่ม> WHERE code=… AND redeemed_by IS NULL RETURNING …`
@@ -134,6 +134,14 @@ game_state มี `board_open` และ screen_view `'board'` ด้วย
 - ใช้ได้เมื่อ `board_open` · เขียน ≤40 ตัว เลือกสีกระดาษ 6 สี คนละ 3 ใบ (ซ่อนแล้วไม่คืนสิทธิ์)
 - ขึ้นทันที **ไม่แสดงชื่อ** (ชื่อคนเขียนเห็นเฉพาะใน `/admin`) · แอดมินซ่อนได้ หายจากทุกเครื่องทันที
 - อ่านบอร์ดตรงจาก Supabase (`lib/useBoardNotes.ts`) ไม่ผ่าน Vercel · โพสต์ของตัวเองมีป้าย 「あなた」
+
+### `/booth` (フォトブース, Ford 2026-12-11)
+- ใช้ได้เมื่อ `booth_open` (อ่าน game_state ด้วย anon key จึงเปิดใน Safari ได้โดยไม่ต้องล็อกอิน) · ลิงก์จากหน้าหลักผู้เล่น
+- ถ่าย 4 ช็อต (นับถอยหลัง 3 วิ, กล้องหน้า mirror, สลับกล้องได้) → เลือกเฟรม よる/ゆき/チーム + カラー/モノクロ → บันทึกผ่าน share sheet (「画像を保存」) หรือกดค้างที่รูป
+- ไฟล์ JPEG 1200×1712 = **ขนาด L (89×127 มม.)** มีแถบ 4 ช็อตเหมือนกัน 2 แถบ เส้นตัดตรงกลาง → พิมพ์ที่เซเว่นด้วยแอป マルチコピー →「しゃしんプリント」→「L サイズ」แล้วตัดแบ่งเพื่อน · ของสำคัญห่างขอบ ≥ 44px เผื่อเครื่องตัดขอบ (`components/booth/compose.ts`)
+- **ทุกอย่างอยู่ในเครื่องผู้เล่น ไม่อัปโหลด ไม่เก็บที่เซิร์ฟเวอร์**
+- LINE in-app browser: ถ้ากล้องใช้ไม่ได้ → ปุ่มเปิดนอก LINE (`?openExternalBrowser=1&team=<id>`) หรือเลือกรูป 4 รูปจากอัลบั้ม/แอปกล้องแทน
+- ทดลองได้แม้ `booth_open` ปิด: `/screen/booth-test?team=2` (ต้องล็อกอินแอดมิน)
 
 ### `/box/[code]`
 รับรหัสจาก QR แล้วส่งต่อไปหน้าผู้เล่นพร้อมเติมรหัสให้ ถ้ายังไม่ได้เข้าร่วม ให้เข้าร่วมก่อนแล้วค่อยกลับมาใช้รหัส
@@ -206,7 +214,7 @@ game_state มี `board_open` และ screen_view `'board'` ด้วย
 **ควบคุมงาน**
 - ปุ่มเปลี่ยน `screen_view`
 - **เปิดเผยทีม**: ต้องกดยืนยัน 2 ขั้น
-- เปิด/ปิด `box_open`, `photo_open` และ `board_open`
+- เปิด/ปิด `box_open`, `photo_open`, `board_open` และ `booth_open`
 - รายการโพสต์อิททั้งหมดพร้อมชื่อคนเขียน กด ซ่อน/แสดงอีกครั้ง
 
 **คะแนน**

@@ -161,11 +161,12 @@ export function AdminApp() {
             )}
           </section>
 
-          <section className={`${card} grid gap-4 sm:grid-cols-2 lg:grid-cols-4`}>
+          <section className={`${card} grid gap-4 sm:grid-cols-2 lg:grid-cols-5`}>
             <RevealControl revealed={state.teams_revealed} onDone={loadState} onError={setError} />
             <Toggle label={t.boxOpen} on={state.box_open} onChange={(v) => patchState({ box_open: v })} />
             <Toggle label={t.photoOpen} on={state.photo_open} onChange={(v) => patchState({ photo_open: v })} />
             <Toggle label={t.boardOpen} on={state.board_open} onChange={(v) => patchState({ board_open: v })} />
+            <Toggle label={t.boothOpen} on={state.booth_open} onChange={(v) => patchState({ booth_open: v })} />
           </section>
         </>
       )}

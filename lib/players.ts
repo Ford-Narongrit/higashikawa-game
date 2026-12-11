@@ -28,7 +28,7 @@ export async function playerCount(): Promise<number> {
 export async function gameState() {
   const { data, error } = await supabaseAdmin()
     .from("game_state")
-    .select("teams_revealed, box_open, photo_open, board_open, screen_view, rules_step, music_playing, music_at, game_round, timer_ends_at, timer_left_ms, timer_total_ms, break_on, break_ends_at, break_left_ms, break_total_ms, video_id, video_state, video_started_at, video_pos_ms, updated_at")
+    .select("teams_revealed, box_open, photo_open, board_open, booth_open, screen_view, rules_step, music_playing, music_at, game_round, timer_ends_at, timer_left_ms, timer_total_ms, break_on, break_ends_at, break_left_ms, break_total_ms, video_id, video_state, video_started_at, video_pos_ms, updated_at")
     .single();
   if (error) throw error;
   return data;
