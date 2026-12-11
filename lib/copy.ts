@@ -92,6 +92,24 @@ export const copy = {
     empty: "まだ メッセージが ありません",
     mine: "あなた",
     more: "もっと みる",
+    view: "📌 みんなの おもいでを みる",
+    count: (photos: number, notes: number) => `しゃしん ${photos}まい ・ メッセージ ${notes}まい`,
+  },
+
+  // ---- Memory board บนมือถือ (/board): รูปที่ผ่านการตรวจ + โพสต์อิท ----
+  memory: {
+    title: "みんなの おもいで",
+    back: "← もどる",
+    loading: "よみこみちゅう…",
+    empty: "まだ なにも ありません",
+    loginFirst: "さんか してから みてね",
+    goJoin: "さんか する",
+    tapHint: "しゃしんを タップすると おおきく みられます",
+    save: "💾 ほぞん",
+    saving: "よみこみちゅう…",
+    saveHint: "ほぞん できない ときは、しゃしんを ながおし →「しゃしんに ほぞん」",
+    close: "✕ とじる",
+    board: (n: number, total: number) => `ボード ${n} / ${total}`,
   },
 
   // ---- フォトブース (/booth): ถ่าย 4 ช็อต → ไฟล์ขนาด L แถบคู่ ไปพิมพ์ที่เซเว่น ----
@@ -154,8 +172,8 @@ export const copy = {
     soundOff: "クリックで おと ON",
     kind: { admin: "ゲーム", box: "プレゼント", photo: "しゃしん" },
     board: {
-      title: "みんなの メッセージ",
-      sub: "スマホで かいて、はってね！",
+      title: "みんなの おもいで",
+      sub: "しゃしんと メッセージ",
       count: (n: number) => `${n}まい`,
       empty: "さいしょの メッセージを まってるよ…",
     },

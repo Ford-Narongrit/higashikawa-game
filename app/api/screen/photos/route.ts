@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   if (denied) return denied;
   const { data, error } = await supabaseAdmin()
     .from("photos")
-    .select("id, path, thumb_path, team_id")
+    .select("id, path, thumb_path, team_id, created_at, reviewed_at")
     .eq("status", "approved")
     .order("created_at")
     .limit(1000);
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
   return Response.json(
     data.flatMap((p) =>
       urls[p.thumb_path]
-        ? [{ id: p.id, url: urls[p.thumb_path], team_id: p.team_id, ...(full ? { full: fulls[p.path] ?? urls[p.thumb_path] } : {}) }]
+        ? [{ id: p.id, url: urls[p.thumb_path], team_id: p.team_id, at: p.reviewed_at ?? p.created_at, ...(full ? { full: fulls[p.path] ?? urls[p.thumb_path] } : {}) }]
         : [],
     ),
     { headers: { "Cache-Control": "no-store" } },

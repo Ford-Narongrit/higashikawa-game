@@ -1,0 +1,153 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
+import { Collage, LinenBoard } from "@/components/memory/Collage";
+import { BigButton, Screen } from "@/components/player/ui";
+import { copy } from "@/lib/copy";
+import { layoutBoards, mergeItems, PHONE_GRID, type MemoryPhoto } from "@/lib/memory";
+import { loadToken } from "@/lib/token";
+import { useBoardNotes } from "@/lib/useBoardNotes";
+import { useMemoryPhotos } from "@/lib/useMemoryPhotos";
+
+const T = copy.memory;
+const PHONE_ASPECT = 3 / 4;
+
+/** /board: the memory board on a phone (participants only). Newest board first; tap a photo to view and save it. */
+export function MemoryApp() {
+  const [token, setToken] = useState<string | null | undefined>(undefined);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount
+  useEffect(() => setToken(loadToken()), []);
+
+  return (
+    <div
+      className="min-h-dvh text-white"
+      style={{ background: "radial-gradient(120% 60% at 50% 0%, #3b2a6b 0%, #231a47 50%, #120d26 100%)" }}
+    >
+      <Screen>
+        <header className="flex items-center justify-between">
+          <Link href="/" className="text-lg font-bold text-white/80 underline underline-offset-4">
+            {T.back}
+          </Link>
+          <h1 className="text-xl font-black text-[#f5c542]">📌 {T.title}</h1>
+          <span className="w-12" />
+        </header>
+        {token === null && (
+          <div className="flex flex-col gap-4 py-12 text-center">
+            <p className="text-xl font-bold">{T.loginFirst}</p>
+            <Link href="/" className="rounded-2xl bg-white py-4 text-xl font-bold text-black">
+              {T.goJoin}
+            </Link>
+          </div>
+        )}
+        {token && <Boards token={token} />}
+      </Screen>
+    </div>
+  );
+}
+
+function Boards({ token }: { token: string }) {
+  const { notes } = useBoardNotes({ limit: 2000 });
+  const auth = useMemo(() => ({ Authorization: `Bearer ${token}` }), [token]);
+  const { photos } = useMemoryPhotos("/api/memories", auth);
+  const [open, setOpen] = useState<MemoryPhoto | null>(null);
+
+  const boards = useMemo(
+    () => layoutBoards(mergeItems(notes ?? [], photos ?? []), PHONE_GRID, PHONE_ASPECT).reverse(), // newest first
+    [notes, photos],
+  );
+
+  if (!notes || !photos) return <p className="py-12 text-center text-white/70">{T.loading}</p>;
+  if (!boards.length) return <p className="py-12 text-center text-lg text-white/80">{T.empty}</p>;
+
+  return (
+    <>
+      <p className="-mt-2 text-center text-sm text-white/75">
+        {copy.board.count(photos.length, notes.length)}
+        <br />
+        {T.tapHint}
+      </p>
+      {boards.map((placed, i) => (
+        <section key={boards.length - i}>
+          <p className="mb-1 text-right text-xs font-bold text-white/60">{T.board(boards.length - i, boards.length)}</p>
+          <LinenBoard className="aspect-[3/4] w-full rounded-sm">
+            <Collage placed={placed} onPhoto={setOpen} />
+          </LinenBoard>
+        </section>
+      ))}
+      <AnimatePresence>{open && <Lightbox photo={open} token={token} onClose={() => setOpen(null)} />}</AnimatePresence>
+    </>
+  );
+}
+
+/** Full-size photo with a save button (share sheet → 写真に保存; otherwise a download / long-press). */
+function Lightbox({ photo, token, onClose }: { photo: MemoryPhoto; token: string; onClose: () => void }) {
+  const [full, setFull] = useState<string | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const res = await fetch(`/api/memories/${photo.id}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+        if (!res.ok) return;
+        const { url } = await res.json();
+        if (!alive) return;
+        setFull(url);
+        // fetch the bytes now: the share sheet must open straight from the tap, with no await before it
+        const blob = await (await fetch(url)).blob();
+        if (alive) setFile(new File([blob], `higashikawa-${photo.id.slice(0, 8)}.jpg`, { type: blob.type || "image/jpeg" }));
+      } catch {
+        // the thumbnail stays on screen; long-press still works
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [photo.id, token]);
+
+  async function save() {
+    if (file && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+        return;
+      } catch (e) {
+        if ((e as Error).name === "AbortError") return;
+      }
+    }
+    const a = document.createElement("a");
+    a.href = file ? URL.createObjectURL(file) : (full ?? photo.url);
+    a.download = file?.name ?? "higashikawa.jpg";
+    a.target = "_blank";
+    a.click();
+  }
+
+  return (
+    <motion.div
+      className="fixed inset-0 z-[1000] flex flex-col items-center justify-center gap-4 bg-black/90 p-4"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ scale: 0.8, rotate: -4 }}
+        animate={{ scale: 1, rotate: 0 }}
+        className="bg-white p-2 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- signed Supabase URL; a real <img> so long-press → save works */}
+        <img src={full ?? photo.url} alt="" className="max-h-[68dvh] max-w-[88vw] object-contain" />
+      </motion.div>
+      <div className="flex w-full max-w-sm flex-col gap-2" onClick={(e) => e.stopPropagation()}>
+        <BigButton onClick={save} disabled={!full}>
+          {full ? T.save : T.saving}
+        </BigButton>
+        <p className="text-center text-sm text-white/70">{T.saveHint}</p>
+        <BigButton variant="ghost" onClick={onClose}>
+          {T.close}
+        </BigButton>
+      </div>
+    </motion.div>
+  );
+}

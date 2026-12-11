@@ -1,17 +1,12 @@
 "use client";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import Link from "next/link";
 import { copy } from "@/lib/copy";
 import { cleanNoteBody, NOTE_COLORS, NOTE_INK, NOTE_MAX_CHARS, noteLength } from "@/lib/notes";
-import type { BoardNote } from "@/lib/types";
-import { useBoardNotes } from "@/lib/useBoardNotes";
 import { BigButton, ErrorText } from "./ui";
 
-const PAGE = 30;
-
-/** メッセージボード: write an anonymous sticky note and see everyone's notes live. */
+/** メッセージボード: write an anonymous sticky note; the memory board itself is at /board. */
 export function BoardPanel({ token, open }: { token: string; open: boolean }) {
-  const { notes } = useBoardNotes();
   const [mine, setMine] = useState<number[]>([]);
   const [max, setMax] = useState(3);
   const [text, setText] = useState("");
@@ -19,7 +14,6 @@ export function BoardPanel({ token, open }: { token: string; open: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [posted, setPosted] = useState(false);
-  const [shown, setShown] = useState(PAGE);
 
   const loadMine = useCallback(() => {
     fetch("/api/notes", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" })
@@ -124,50 +118,12 @@ export function BoardPanel({ token, open }: { token: string; open: boolean }) {
         </form>
       )}
 
-      {notes && notes.length === 0 && <p className="py-4 text-center text-white/70">{copy.board.empty}</p>}
-      {notes && notes.length > 0 && (
-        <div className="rounded-2xl bg-[#b8875a] p-3 shadow-inner [background-image:radial-gradient(#0000001f_1px,transparent_1.5px)] [background-size:9px_9px]">
-          <ul className="grid grid-cols-2 gap-3">
-            <AnimatePresence initial={false}>
-              {notes.slice(0, shown).map((n) => (
-                <Note key={n.id} note={n} mine={mine.includes(n.id)} />
-              ))}
-            </AnimatePresence>
-          </ul>
-          {notes.length > shown && (
-            <button
-              onClick={() => setShown((s) => s + PAGE)}
-              className="mt-3 w-full rounded-xl bg-black/30 py-3 font-bold text-white"
-            >
-              {copy.board.more}
-            </button>
-          )}
-        </div>
-      )}
+      <Link
+        href="/board"
+        className="block min-h-14 rounded-2xl bg-[#f5c542] px-5 py-3 text-center text-xl font-black text-black"
+      >
+        {copy.board.view}
+      </Link>
     </section>
-  );
-}
-
-function Note({ note, mine }: { note: BoardNote; mine: boolean }) {
-  return (
-    <motion.li
-      layout
-      initial={{ opacity: 0, scale: 0.5, y: -20 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.6 }}
-      transition={{ type: "spring", stiffness: 260, damping: 20 }}
-      className="relative flex min-h-24 items-center justify-center p-3 pt-4 text-center shadow-md"
-      style={{ background: NOTE_COLORS[note.color] ?? NOTE_COLORS[0], color: NOTE_INK, rotate: `${note.tilt}deg` }}
-    >
-      <span className="absolute left-1/2 top-1 h-3 w-3 -translate-x-1/2 rounded-full bg-red-600 shadow" />
-      <p className="whitespace-pre-line text-base font-bold leading-snug [overflow-wrap:anywhere] [text-wrap:balance] [word-break:keep-all]">
-        {note.body}
-      </p>
-      {mine && (
-        <span className="absolute -right-1 -top-2 rounded-full bg-black px-2 text-xs font-bold text-white">
-          {copy.board.mine}
-        </span>
-      )}
-    </motion.li>
   );
 }
