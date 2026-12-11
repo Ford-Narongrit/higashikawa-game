@@ -11,7 +11,7 @@ export async function GET() {
   return Response.json(await gameState());
 }
 
-/** PATCH { screen_view?, rules_step?, game_round?, music_playing?, box_open?, photo_open? }. teams_revealed is only set via /reveal. */
+/** PATCH { screen_view?, rules_step?, game_round?, music_playing?, box_open?, photo_open?, board_open? }. teams_revealed is only set via /reveal. */
 export async function PATCH(request: Request) {
   const denied = await requireAdmin();
   if (denied) return denied;
@@ -30,6 +30,7 @@ export async function PATCH(request: Request) {
   }
   if (typeof body.box_open === "boolean") patch.box_open = body.box_open;
   if (typeof body.photo_open === "boolean") patch.photo_open = body.photo_open;
+  if (typeof body.board_open === "boolean") patch.board_open = body.board_open;
   if (!Object.keys(patch).length) return Response.json({ error: "nothing to update" }, { status: 400 });
 
   const { data, error } = await supabaseAdmin()

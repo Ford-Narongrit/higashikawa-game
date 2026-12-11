@@ -1,8 +1,8 @@
 export type Room = "A" | "B" | "C" | "D" | "E" | "F";
 export const ROOMS: Room[] = ["A", "B", "C", "D", "E", "F"];
 
-export type ScreenView = "join" | "teams" | "rules1" | "game1" | "rules2" | "game2" | "leaderboard" | "tree" | "credits" | "finale" | "video";
-export const SCREEN_VIEWS: ScreenView[] = ["join", "teams", "rules1", "game1", "rules2", "game2", "leaderboard", "tree", "credits", "finale", "video"];
+export type ScreenView = "join" | "teams" | "rules1" | "game1" | "rules2" | "game2" | "leaderboard" | "tree" | "credits" | "finale" | "video" | "board";
+export const SCREEN_VIEWS: ScreenView[] = ["join", "teams", "rules1", "game1", "rules2", "game2", "leaderboard", "tree", "credits", "finale", "video", "board"];
 /** Views offered in the /admin menu ("tree" still works but is no longer used at the event). */
 export const MENU_VIEWS: ScreenView[] = SCREEN_VIEWS.filter((v) => v !== "tree" && v !== "video");
 
@@ -18,6 +18,8 @@ export type GameState = {
   teams_revealed: boolean;
   box_open: boolean;
   photo_open: boolean;
+  /** Players can post sticky notes to the message board. */
+  board_open: boolean;
   screen_view: ScreenView;
   /** Which step of the rules explainer the stage screen shows (rules1 / rules2 views). */
   rules_step: number;
@@ -108,3 +110,8 @@ export type StageVideo = {
   position: number;
   url: string | null;
 };
+
+/** A sticky note as everyone sees it (no author: notes are anonymous). */
+export type BoardNote = { id: number; body: string; color: number; tilt: number; created_at: string };
+/** The admin's view of a note, with its author and whether it is hidden. */
+export type AdminNote = BoardNote & { hidden: boolean; player_name: string | null; player_room: string | null };

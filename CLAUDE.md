@@ -44,9 +44,9 @@
 1. **การเขียนข้อมูลทุกอย่างต้องผ่าน API route ฝั่งเซิร์ฟเวอร์** (`app/api/**`) ซึ่งใช้ `SUPABASE_SERVICE_ROLE_KEY`
    ห้ามใส่ service role key ในโค้ดฝั่ง client หรือในตัวแปรที่ขึ้นต้นด้วย `NEXT_PUBLIC_`
 2. **เปิด Row Level Security ทุกตาราง**
-   - client (anon key) อ่านได้เฉพาะ `game_state`, `teams`, `team_scores` (view) และ `score_events` เพื่อรับ realtime
+   - client (anon key) อ่านได้เฉพาะ `game_state`, `teams`, `team_scores` (view), `score_events` และ `board_notes` (โพสต์อิทแบบไม่มีชื่อ) เพื่อรับ realtime
    - client เขียนอะไรไม่ได้เลย
-   - ตาราง `players`, `box_codes`, `photos` ห้ามให้ anon อ่าน
+   - ตาราง `players`, `box_codes`, `photos`, `notes` ห้ามให้ anon อ่าน
 3. **คะแนนคำนวณที่เซิร์ฟเวอร์เท่านั้น** client ไม่มีวันส่งตัวเลขคะแนนมาเอง
 4. Storage bucket `photos` เป็น **private** แสดงรูปผ่าน signed URL ที่หมดอายุเท่านั้น
 5. หน้า `/admin` และ `/screen` ต้องล็อกอินด้วย `ADMIN_PASSWORD` (env) แล้วเก็บเป็น httpOnly cookie
@@ -82,7 +82,12 @@ music_tracks id, slot ('opening'|'show1'|'game1'|'break'|'game2'|'show2'|'closin
              — anon อ่าน/เขียนไม่ได้, reset ไม่ลบ
 stage_videos id, slot ('show1'|'show2'|'other'), title, path (bucket private 'videos'),
              size_bytes, duration_ms, position, created_at — anon อ่าน/เขียนไม่ได้, reset ไม่ลบ
+notes        id, player_id, body (≤40 ตัว, ≤3 บรรทัด), color 0–5, tilt, hidden, created_at
+             — anon อ่าน/เขียนไม่ได้ · โพสต์ผ่าน rpc post_note (atomic, จำกัด settings.max_notes_per_player = 3)
+board_notes  id, body, color, tilt, created_at — สำเนาไม่มีชื่อเฉพาะที่ไม่ถูกซ่อน (trigger ดูแล)
+             anon อ่านได้ + realtime · ซ่อน = ลบแถวออก (realtime DELETE)
 ```
+game_state มี `board_open` และ screen_view `'board'` ด้วย
 
 - การใช้รหัสกล่องต้องเป็น atomic (ทำเป็น Postgres function):
   `UPDATE box_codes SET redeemed_by=…, redeemed_at=now(), points=<สุ่ม> WHERE code=… AND redeemed_by IS NULL RETURNING …`
@@ -124,6 +129,11 @@ stage_videos id, slot ('show1'|'show2'|'other'), title, path (bucket private 'vi
 
 **ความทนทาน**
 - เมื่อแท็บกลับมา (`visibilitychange`) หรือ realtime หลุด ให้ดึงสถานะล่าสุดใหม่ทันที
+
+**メッセージボード (กระดานโพสต์อิท, Ford 2026-12-11)**
+- ใช้ได้เมื่อ `board_open` · เขียน ≤40 ตัว เลือกสีกระดาษ 6 สี คนละ 3 ใบ (ซ่อนแล้วไม่คืนสิทธิ์)
+- ขึ้นทันที **ไม่แสดงชื่อ** (ชื่อคนเขียนเห็นเฉพาะใน `/admin`) · แอดมินซ่อนได้ หายจากทุกเครื่องทันที
+- อ่านบอร์ดตรงจาก Supabase (`lib/useBoardNotes.ts`) ไม่ผ่าน Vercel · โพสต์ของตัวเองมีป้าย 「あなた」
 
 ### `/box/[code]`
 รับรหัสจาก QR แล้วส่งต่อไปหน้าผู้เล่นพร้อมเติมรหัสให้ ถ้ายังไม่ได้เข้าร่วม ให้เข้าร่วมก่อนแล้วค่อยกลับมาใช้รหัส
@@ -183,6 +193,8 @@ stage_videos id, slot ('show1'|'show2'|'other'), title, path (bucket private 'vi
 - `/admin` ส่ง game_state ใหม่ไป `/screen` ทันทีผ่าน BroadcastChannel ทุกครั้งที่กดคำสั่ง (ไม่ต้องรอ realtime)
 - MV เพลง 恋 (การแสดง 1) สร้างด้วยสคริปต์นอก repo (canvas → ffmpeg, HEVC ≤ 50MB) — ไฟล์เนื้อเพลงไม่เก็บใน repo
 
+**`board`** (メッセージボード บนจอเวที) — บอร์ดไม้ก๊อก 28 ใบล่าสุด · โพสต์ใหม่ขึ้นตัวใหญ่กลางจอทีละใบ (คิวไม่เกิน 4) แล้วลงบอร์ด · ดูตัวอย่าง `/screen/board-test?n=24` (N = โพสต์ใหม่, H = ซ่อน)
+
 **`finale`** (หน้าสุดท้ายเครดิต) — ข้ามไปกำแพงรูป + Merry Christmas ทันทีแล้วค้างไว้ ใช้เป็นฉากถ่ายรูปรวม
 - Ford ตัดสินใจ (2026-12-08) เอา "ต้นไม้ 3D" ออกจากเมนู `/admin` (`MENU_VIEWS`) ใช้หน้านี้แทน · โค้ด tree ยังอยู่ เปิดได้ที่ `/screen/tree-test`
 
@@ -194,7 +206,8 @@ stage_videos id, slot ('show1'|'show2'|'other'), title, path (bucket private 'vi
 **ควบคุมงาน**
 - ปุ่มเปลี่ยน `screen_view`
 - **เปิดเผยทีม**: ต้องกดยืนยัน 2 ขั้น
-- เปิด/ปิด `box_open` และ `photo_open`
+- เปิด/ปิด `box_open`, `photo_open` และ `board_open`
+- รายการโพสต์อิททั้งหมดพร้อมชื่อคนเขียน กด ซ่อน/แสดงอีกครั้ง
 
 **คะแนน**
 - เลือกทีม + จำนวน + label แล้วกดเพิ่ม
@@ -221,7 +234,7 @@ stage_videos id, slot ('show1'|'show2'|'other'), title, path (bucket private 'vi
   - −30 (2%)
 
 **ข้อมูลและความปลอดภัย** (Ford ขอ 2026-12-10: แยกข้อมูลงานกับสื่อให้ชัด)
-- ① ข้อมูลงาน (ผู้เข้าร่วม · คะแนน · รหัสกล่อง · รูป): แสดงจำนวนที่จะถูกลบ (`GET /api/admin/reset`) → ปุ่มดาวน์โหลดรูปก่อน → พิมพ์ `RESET` เพื่อยืนยัน · เก็บ teams/settings/เพลง/วิดีโอไว้
+- ① ข้อมูลงาน (ผู้เข้าร่วม · คะแนน · รหัสกล่อง · รูป · โพสต์อิท): แสดงจำนวนที่จะถูกลบ (`GET /api/admin/reset`) → ปุ่มดาวน์โหลดรูปก่อน → พิมพ์ `RESET` เพื่อยืนยัน · เก็บ teams/settings/เพลง/วิดีโอไว้
 - ② เพลงและวิดีโอ: RESET ไม่แตะเลย · ปุ่ม ✕ ลบเพลง/วิดีโอถูกล็อก (`lib/media-lock.ts`, ปลดล็อกได้เฉพาะแท็บนั้น) และ API DELETE ต้องมี `?confirm=delete-media` ไม่งั้นได้ 403
 - ดาวน์โหลดรูปทั้งหมดเป็น .zip (`components/admin/PhotoZip.tsx`): ดึง signed URL จาก `/api/admin/photos/export` แล้วรวม zip ในเบราว์เซอร์ (`lib/zip.ts`, ไม่บีบอัด) — ไม่ผ่าน function ของ Vercel จึงไม่ติดเพดานขนาด response · ชื่อไฟล์ `<สถานะ>/<ทีม>_<ห้อง>_<ชื่อ>_<n>.jpg`
 

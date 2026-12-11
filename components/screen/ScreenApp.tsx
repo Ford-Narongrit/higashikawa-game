@@ -14,6 +14,7 @@ import { useStageVideos } from "@/lib/video-cache";
 import { VideoStage } from "./video/VideoStage";
 import { RulesView } from "./rules/RulesView";
 import { CreditsView } from "./credits/CreditsView";
+import { BoardView } from "./board/BoardView";
 import { DanceStage } from "./stage/DanceStage";
 import { TimerStage } from "./stage/TimerStage";
 import { BOOK_INK, BOOK_PAGES, BookPage, hand, HOT, INDIGO, NOTE, PageTurner, TEXT } from "./book/Book";
@@ -82,6 +83,7 @@ export function ScreenApp() {
           >
             {shown.state.screen_view === "leaderboard" && <Leaderboard state={shown.state} />}
             {shown.state.screen_view === "tree" && <TreeView />}
+            {shown.state.screen_view === "board" && <BoardView />}
             {/* rules_step doubles as a replay counter: Ford's "replay" button changes it → restart */}
             {shown.state.screen_view === "credits" && (
               <CreditsView key={shown.state.rules_step} players={shown.players} />

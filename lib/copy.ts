@@ -76,6 +76,24 @@ export const copy = {
     status: { pending: "チェックちゅう", approved: "OK！", rejected: "NG" },
   },
 
+  // ---- กระดานโพสต์อิท (มือถือ) ----
+  board: {
+    title: "メッセージボード",
+    placeholder: "みんなに メッセージを かいてね",
+    anonymous: "なまえは でません",
+    color: "いろ",
+    post: "はる！",
+    posting: "はっています…",
+    posted: "はったよ！",
+    left: (n: number) => `あと ${n}まい`,
+    limit: (max: number) => `もう はれません（${max}まいまで）`,
+    tooLong: (max: number) => `${max}もじ まで です`,
+    closed: "いまは はれません",
+    empty: "まだ メッセージが ありません",
+    mine: "あなた",
+    more: "もっと みる",
+  },
+
   errors: {
     nameRequired: "なまえを いれてね",
     roomRequired: "クラスを えらんでね",
@@ -96,6 +114,12 @@ export const copy = {
     leaderboard: "スコア",
     soundOff: "クリックで おと ON",
     kind: { admin: "ゲーム", box: "プレゼント", photo: "しゃしん" },
+    board: {
+      title: "みんなの メッセージ",
+      sub: "スマホで かいて、はってね！",
+      count: (n: number) => `${n}まい`,
+      empty: "さいしょの メッセージを まってるよ…",
+    },
   },
 
   // ---- จอเวที: อธิบายกติกาเกม (Ford กด ◀ ▶ ใน /admin) ----
@@ -226,6 +250,7 @@ const adminTh = {
     credits: "เครดิตตอนจบ",
     finale: "หน้าสุดท้ายเครดิต",
     video: "วิดีโอ",
+    board: "กระดานข้อความ",
   },
   rulesStep: (n: number, total: number) => `ขั้นที่ ${n}/${total} (กดเลือกขั้นได้)`,
   prev: "◀ ก่อนหน้า",
@@ -274,6 +299,14 @@ const adminTh = {
 
   boxOpen: "เปิดระบบกล่อง",
   photoOpen: "เปิดส่งรูป",
+  boardOpen: "เปิดกระดานข้อความ",
+  notes: "กระดานข้อความ (โพสต์อิท)",
+  notesHelp: "ข้อความขึ้นบอร์ดทันทีโดยไม่แสดงชื่อ (ชื่อคนเขียนเห็นเฉพาะในหน้านี้) · กด ซ่อน แล้วข้อความหายจากมือถือทุกเครื่องและจอเวทีทันที · คนละ 3 ใบ ซ่อนแล้วไม่คืนสิทธิ์",
+  noteHide: "ซ่อน",
+  noteShow: "แสดงอีกครั้ง",
+  noteHidden: "ซ่อนอยู่",
+  noNotes: "ยังไม่มีข้อความ",
+  notesCount: (all: number, hidden: number) => `ทั้งหมด ${all} ใบ · ซ่อน ${hidden} ใบ`,
   music: "เพลง",
   musicHelp:
     "เพลงเล่นจากหน้าต่าง /admin นี้ (ลำโพงของ Mac) · ไฟล์ทุกเพลงถูกดาวน์โหลดเก็บในเบราว์เซอร์ จึงเล่นได้แม้ Wi-Fi หลุด · mp3/m4a/wav ไม่เกิน 50MB",
@@ -355,8 +388,8 @@ const adminTh = {
   resetButton: "ลบทั้งหมด",
   dataTitle: "ข้อมูลและความปลอดภัย",
   dataEventTitle: "① ข้อมูลงาน: ผู้เข้าร่วม · คะแนน · รหัสกล่องของขวัญ · รูป",
-  dataWillDelete: (w: { players: number; scores: number; boxes: number; photos: number }): string =>
-    `RESET จะลบ: ผู้เข้าร่วม ${w.players} คน · คะแนน ${w.scores} รายการ · รหัสกล่อง ${w.boxes} รหัส · รูป ${w.photos} รูป`,
+  dataWillDelete: (w: { players: number; scores: number; boxes: number; photos: number; notes: number }): string =>
+    `RESET จะลบ: ผู้เข้าร่วม ${w.players} คน · คะแนน ${w.scores} รายการ · รหัสกล่อง ${w.boxes} รหัส · รูป ${w.photos} รูป · ข้อความบนบอร์ด ${w.notes} ใบ`,
   downloadFirst: "แนะนำ: ดาวน์โหลดรูปเก็บไว้ก่อนกด RESET (ลบแล้วกู้คืนไม่ได้)",
   dataMediaTitle: "② เพลงและวิดีโอ (แยกจากข้อมูลงาน)",
   dataMediaKeep: (m: number, v: number): string => `เก็บไว้เสมอ: เพลง ${m} ไฟล์ · วิดีโอ ${v} ไฟล์ — RESET ไม่ลบส่วนนี้`,
@@ -399,6 +432,7 @@ const adminEn: AdminCopy = {
     credits: "End credits",
     finale: "Credits: final page",
     video: "Video",
+    board: "Message board",
   },
   rulesStep: (n: number, total: number) => `Step ${n}/${total} (click a step to jump)`,
   prev: "◀ Back",
@@ -447,6 +481,14 @@ const adminEn: AdminCopy = {
 
   boxOpen: "Gift boxes open",
   photoOpen: "Photo upload open",
+  boardOpen: "Message board open",
+  notes: "Message board (sticky notes)",
+  notesHelp: "Notes go up at once without names (authors are shown only here) · Hide removes a note from every phone and the stage at once · 3 per person; hiding doesn't give one back",
+  noteHide: "Hide",
+  noteShow: "Show again",
+  noteHidden: "hidden",
+  noNotes: "No notes yet",
+  notesCount: (all: number, hidden: number) => `${all} notes · ${hidden} hidden`,
   music: "Music",
   musicHelp:
     "Music plays from this /admin window (the Mac's speakers) · every track is downloaded into the browser, so it keeps playing if Wi-Fi drops · mp3/m4a/wav up to 50MB",
@@ -528,8 +570,8 @@ const adminEn: AdminCopy = {
   resetButton: "Delete everything",
   dataTitle: "Data & safety",
   dataEventTitle: "① Event data: participants · scores · gift box codes · photos",
-  dataWillDelete: (w: { players: number; scores: number; boxes: number; photos: number }): string =>
-    `RESET deletes: ${w.players} participants · ${w.scores} score events · ${w.boxes} box codes · ${w.photos} photos`,
+  dataWillDelete: (w: { players: number; scores: number; boxes: number; photos: number; notes: number }): string =>
+    `RESET deletes: ${w.players} participants · ${w.scores} score events · ${w.boxes} box codes · ${w.photos} photos · ${w.notes} board notes`,
   downloadFirst: "Tip: download the photos before RESET (they can't be recovered)",
   dataMediaTitle: "② Music & videos (separate from event data)",
   dataMediaKeep: (m: number, v: number): string => `Always kept: ${m} songs · ${v} videos — RESET never touches these`,
@@ -570,6 +612,7 @@ const adminJa: AdminCopy = {
     credits: "エンドロール",
     finale: "エンドロール最後",
     video: "動画",
+    board: "メッセージボード",
   },
   rulesStep: (n: number, total: number) => `ステップ ${n}/${total}（クリックで移動）`,
   prev: "◀ 前へ",
@@ -618,6 +661,14 @@ const adminJa: AdminCopy = {
 
   boxOpen: "プレゼント受付",
   photoOpen: "写真受付",
+  boardOpen: "メッセージボード受付",
+  notes: "メッセージボード（付箋）",
+  notesHelp: "付箋はすぐ掲示され、名前は出ません（書いた人はこの画面だけに表示）・「非表示」で全員のスマホと舞台画面から即消えます・1人3枚まで、非表示にしても枠は戻りません",
+  noteHide: "非表示",
+  noteShow: "再表示",
+  noteHidden: "非表示中",
+  noNotes: "まだ付箋はありません",
+  notesCount: (all: number, hidden: number) => `全${all}枚・非表示${hidden}枚`,
   music: "音楽",
   musicHelp:
     "音楽はこの /admin ウィンドウ（Mac のスピーカー）で再生します · 全曲をブラウザに保存するので Wi-Fi が切れても再生できます · mp3/m4a/wav 50MB まで",
@@ -699,8 +750,8 @@ const adminJa: AdminCopy = {
   resetButton: "すべて削除",
   dataTitle: "データと安全",
   dataEventTitle: "① イベントデータ：参加者・得点・ギフトコード・写真",
-  dataWillDelete: (w: { players: number; scores: number; boxes: number; photos: number }): string =>
-    `RESETで削除：参加者${w.players}人・得点${w.scores}件・ボックスコード${w.boxes}個・写真${w.photos}枚`,
+  dataWillDelete: (w: { players: number; scores: number; boxes: number; photos: number; notes: number }): string =>
+    `RESETで削除：参加者${w.players}人・得点${w.scores}件・ボックスコード${w.boxes}個・写真${w.photos}枚・付箋${w.notes}枚`,
   downloadFirst: "RESET前に写真をダウンロードしておくのがおすすめ（削除後は復元できません）",
   dataMediaTitle: "② 音楽と動画（イベントデータとは別）",
   dataMediaKeep: (m: number, v: number): string => `常に保持：音楽${m}曲・動画${v}本 — RESETでは削除されません`,

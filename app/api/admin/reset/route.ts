@@ -8,14 +8,14 @@ export async function GET() {
   if (denied) return denied;
   const db = supabaseAdmin();
   const count = async (table: string) => (await db.from(table).select("*", { count: "exact", head: true })).count ?? 0;
-  const [players, scores, boxes, photos, music, videos] = await Promise.all(
-    ["players", "score_events", "box_codes", "photos", "music_tracks", "stage_videos"].map(count),
+  const [players, scores, boxes, photos, notes, music, videos] = await Promise.all(
+    ["players", "score_events", "box_codes", "photos", "notes", "music_tracks", "stage_videos"].map(count),
   );
-  return Response.json({ wipe: { players, scores, boxes, photos }, keep: { music, videos } });
+  return Response.json({ wipe: { players, scores, boxes, photos, notes }, keep: { music, videos } });
 }
 
 /**
- * POST { confirm: "RESET" } → wipes players, scores, box codes, photos (rows + files) and resets
+ * POST { confirm: "RESET" } → wipes players, scores, box codes, board notes, photos (rows + files) and resets
  * game_state. Keeps teams, settings (prize table, photo rules), music and stage videos
  * (tables music_tracks / stage_videos and their buckets are never touched here).
  */

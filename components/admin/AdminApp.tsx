@@ -11,6 +11,7 @@ import { breakFields, formatTime, useTimerLeft, type TimerFields } from "@/compo
 import { useLiveRefresh } from "@/lib/useLiveRefresh";
 import { api, btn, card } from "./api";
 import { BoxAdmin } from "./BoxAdmin";
+import { NotesAdmin } from "./NotesAdmin";
 import { PhotoReview } from "./PhotoReview";
 import { MusicBar, MusicPanel } from "./MusicPanel";
 import { VideoPanel } from "./VideoPanel";
@@ -160,10 +161,11 @@ export function AdminApp() {
             )}
           </section>
 
-          <section className={`${card} grid gap-4 sm:grid-cols-3`}>
+          <section className={`${card} grid gap-4 sm:grid-cols-2 lg:grid-cols-4`}>
             <RevealControl revealed={state.teams_revealed} onDone={loadState} onError={setError} />
             <Toggle label={t.boxOpen} on={state.box_open} onChange={(v) => patchState({ box_open: v })} />
             <Toggle label={t.photoOpen} on={state.photo_open} onChange={(v) => patchState({ photo_open: v })} />
+            <Toggle label={t.boardOpen} on={state.board_open} onChange={(v) => patchState({ board_open: v })} />
           </section>
         </>
       )}
@@ -172,6 +174,7 @@ export function AdminApp() {
       {state && <VideoPanel state={state} onState={applyServerState} onError={setError} />}
       <ScorePanel onError={setError} />
       <PhotoReview onError={setError} />
+      <NotesAdmin onError={setError} />
       <BoxAdmin onError={setError} />
       <PlayersPanel onError={setError} />
       <ResetPanel onError={setError} />

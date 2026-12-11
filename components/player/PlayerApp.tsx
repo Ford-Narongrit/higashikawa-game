@@ -6,6 +6,7 @@ import { teamById } from "@/lib/teams";
 import { clearToken, loadToken, postJson, saveToken } from "@/lib/token";
 import type { MeResponse, Room } from "@/lib/types";
 import { useLiveRefresh } from "@/lib/useLiveRefresh";
+import { BoardPanel } from "./BoardPanel";
 import { BoxPanel } from "./BoxPanel";
 import { PhotoPanel } from "./PhotoPanel";
 import { ScoreList } from "./ScoreList";
@@ -285,6 +286,7 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
         </p>
         <BoxPanel token={token!} open={me!.state.box_open} team={team} initialCode={initialBoxCode} />
         <PhotoPanel token={token!} open={me!.state.photo_open} />
+        <BoardPanel token={token!} open={me!.state.board_open} />
         <ScoreList scores={me!.scores} myTeamId={team.id} />
       </Screen>
     </div>

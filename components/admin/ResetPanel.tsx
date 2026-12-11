@@ -8,7 +8,7 @@ import { setMediaUnlocked, useMediaUnlocked } from "@/lib/media-lock";
 import { api, btn, card } from "./api";
 import { PhotoZip } from "./PhotoZip";
 
-type Summary = { wipe: { players: number; scores: number; boxes: number; photos: number }; keep: { music: number; videos: number } };
+type Summary = { wipe: { players: number; scores: number; boxes: number; photos: number; notes: number }; keep: { music: number; videos: number } };
 
 export function ResetPanel({ onError }: { onError: (e: string) => void }) {
   const t = useAdminCopy();
