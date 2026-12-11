@@ -10,7 +10,8 @@
     "demo:scores": "tsx --env-file=.env.local scripts/demo-scores.ts",
     "purge-photos": "tsx --env-file=.env.local scripts/purge-photos.ts",
     "load-test": "tsx --env-file=.env.local scripts/load-test.ts",
-    "seed-photos": "tsx --env-file=.env.local scripts/seed-photos.ts"
+    "seed-photos": "tsx --env-file=.env.local scripts/seed-photos.ts",
+    "seed-notes": "tsx --env-file=.env.local scripts/seed-notes.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
