@@ -18,9 +18,7 @@ export type GameState = {
   teams_revealed: boolean;
   box_open: boolean;
   photo_open: boolean;
-  /** Players can post sticky notes to the message board. */
-  board_open: boolean;
-  /** The photobooth page (/booth) can be used. */
+  /** The photobooth page (/booth) can be used without sending (photo_open also opens it, with sending). */
   booth_open: boolean;
   screen_view: ScreenView;
   /** Which step of the rules explainer the stage screen shows (rules1 / rules2 views). */
@@ -112,8 +110,3 @@ export type StageVideo = {
   position: number;
   url: string | null;
 };
-
-/** A sticky note as everyone sees it (no author: notes are anonymous). */
-export type BoardNote = { id: number; body: string; color: number; tilt: number; created_at: string };
-/** The admin's view of a note, with its author and whether it is hidden. */
-export type AdminNote = BoardNote & { hidden: boolean; player_name: string | null; player_room: string | null };

@@ -1,11 +1,9 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Collage, LinenBoard, NotePaper } from "@/components/memory/Collage";
+import { CAPTION_FONT, Collage, LinenBoard } from "@/components/memory/Collage";
 import { copy } from "@/lib/copy";
-import { layoutBoards, mergeItems, STAGE_GRID, type MemoryItem, type MemoryPhoto } from "@/lib/memory";
-import type { BoardNote } from "@/lib/types";
-import { useBoardNotes } from "@/lib/useBoardNotes";
+import { layoutBoards, sortPhotos, STAGE_GRID, type MemoryPhoto } from "@/lib/memory";
 import { useMemoryPhotos } from "@/lib/useMemoryPhotos";
 import { GOLD, WonderlandBackdrop } from "../leaderboard/Wonderland";
 
@@ -14,18 +12,17 @@ const SPOTLIGHT_MS = 3_000;
 /** The board area below the title: 92vw × 83vh on a 16:9 screen. */
 const BOARD_ASPECT = (0.92 * 16) / (0.83 * 9);
 
-/** Stage view 'board': the memory board — approved photos + sticky notes, several boards shown like a gallery. */
+/** Stage view 'board': the memory board — approved photos with their captions, several boards shown like a gallery. */
 export function BoardView() {
-  const { notes } = useBoardNotes({ limit: 2000 });
   const { photos } = useMemoryPhotos("/api/screen/photos?full=1");
-  return <BoardStage notes={notes} photos={photos} />;
+  return <BoardStage photos={photos} />;
 }
 
 /** Fed with data directly by /screen/board-test. */
-export function BoardStage({ notes, photos }: { notes: BoardNote[] | null; photos: MemoryPhoto[] | null }) {
-  const items = useMemo(() => mergeItems(notes ?? [], photos ?? []), [notes, photos]);
+export function BoardStage({ photos }: { photos: MemoryPhoto[] | null }) {
+  const items = useMemo(() => sortPhotos(photos ?? []), [photos]);
   const boards = useMemo(() => layoutBoards(items, STAGE_GRID, BOARD_ASPECT), [items]);
-  const loaded = notes !== null && photos !== null;
+  const loaded = photos !== null;
   const spotlight = useSpotlight(loaded ? items : null);
   const [index, setIndex] = useState(0);
   const [visit, setVisit] = useState(0);
@@ -52,7 +49,7 @@ export function BoardStage({ notes, photos }: { notes: BoardNote[] | null; photo
   // after a spotlight, show the newest board, where the item was just pinned
   const lastSpot = useRef<string | null>(null);
   useEffect(() => {
-    if (spotlight) lastSpot.current = spotlight.key;
+    if (spotlight) lastSpot.current = spotlight.id;
     else if (lastSpot.current && count) {
       lastSpot.current = null;
       goRef.current(count - 1);
@@ -118,28 +115,27 @@ export function BoardStage({ notes, photos }: { notes: BoardNote[] | null; photo
       <AnimatePresence>
         {spotlight && (
           <motion.div
-            key={spotlight.key}
+            key={spotlight.id}
             className="absolute inset-0 z-[200] flex items-center justify-center bg-black/50"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
             <motion.div
-              className="@container"
-              style={{ width: spotlight.kind === "photo" ? "40vw" : "28vw" }}
+              className="bg-[#fdfcf8] p-[1vw] pb-0 shadow-2xl"
               initial={{ scale: 0.2, y: "-60vh", rotate: -25 }}
               animate={{ scale: 1, y: 0, rotate: -2 }}
               exit={{ scale: 0.25, opacity: 0 }}
               transition={{ type: "spring", stiffness: 150, damping: 15 }}
             >
-              {spotlight.kind === "photo" ? (
-                <div className="bg-white p-[1.2vw] shadow-2xl">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- signed Supabase URL */}
-                  <img src={spotlight.photo.full ?? spotlight.photo.url} alt="" className="max-h-[62vh] w-full object-contain" />
-                </div>
-              ) : (
-                <NotePaper note={spotlight.note} w={100} />
-              )}
+              {/* eslint-disable-next-line @next/next/no-img-element -- signed Supabase URL */}
+              <img src={spotlight.full ?? spotlight.url} alt="" className="h-[68vh] w-auto object-contain" />
+              <p
+                className="flex h-[11vh] max-w-[48vh] items-center justify-center whitespace-pre-line text-center text-[2.4vw] leading-tight text-[#3a2f28] [overflow-wrap:anywhere] [text-wrap:balance] [word-break:keep-all]"
+                style={{ fontFamily: CAPTION_FONT }}
+              >
+                {spotlight.caption}
+              </p>
             </motion.div>
           </motion.div>
         )}
@@ -148,20 +144,20 @@ export function BoardStage({ notes, photos }: { notes: BoardNote[] | null; photo
   );
 }
 
-/** Items that arrive while the board is up are shown big one at a time (queued, at most 4 waiting). */
-function useSpotlight(items: MemoryItem[] | null): MemoryItem | null {
+/** Photos that arrive while the board is up are shown big one at a time (queued, at most 4 waiting). */
+function useSpotlight(items: MemoryPhoto[] | null): MemoryPhoto | null {
   const seen = useRef<Set<string> | null>(null);
-  const [queue, setQueue] = useState<MemoryItem[]>([]);
+  const [queue, setQueue] = useState<MemoryPhoto[]>([]);
 
   useEffect(() => {
     if (!items) return;
     if (!seen.current) {
-      seen.current = new Set(items.map((i) => i.key)); // what was already there isn't "new"
+      seen.current = new Set(items.map((i) => i.id)); // what was already there isn't "new"
       return;
     }
-    const fresh = items.filter((i) => !seen.current!.has(i.key));
+    const fresh = items.filter((i) => !seen.current!.has(i.id));
     if (!fresh.length) return;
-    fresh.forEach((i) => seen.current!.add(i.key));
+    fresh.forEach((i) => seen.current!.add(i.id));
     setQueue((q) => [...q, ...fresh].slice(-4));
   }, [items]);
 
@@ -172,7 +168,7 @@ function useSpotlight(items: MemoryItem[] | null): MemoryItem | null {
     return () => clearTimeout(id);
   }, [head]);
 
-  // hidden by the admin while waiting → skip it
-  if (head && items && !items.some((i) => i.key === head.key)) return null;
+  // rejected by the admin while waiting → skip it
+  if (head && items && !items.some((i) => i.id === head.id)) return null;
   return head;
 }

@@ -29,8 +29,8 @@ SQL อยู่ใน `supabase/migrations/` — รันตามลำดั
 | `/screen/tree-test?n=450` | ทดสอบต้นไม้ 3D ด้วยรูปปลอม + FPS |
 | `/screen/rules-test` | ดูภาพอธิบายกติกาโดยไม่เปลี่ยนจอเวที (← → เปลี่ยนขั้น, กด 1 / 2 สลับเกม) |
 | `/screen/credits-test` | ดูเครดิตตอนจบด้วยรายชื่อ/รูปจริง (`?finale=1` ดูแค่หน้าสุดท้าย, `?demo=85&photos=10` ลองกรณีรูปน้อย, `?demo=150` ใช้ข้อมูลปลอมในเบราว์เซอร์, หรือ `npm run seed-photos -- --credits` ใส่ผู้เล่น 150 คน + รูปคริสต์มาส 200 รูปลงฐานข้อมูลจริง ลบด้วย `-- --clean`, `&speed=5` เร็วขึ้น, กด R เริ่มใหม่) |
-| `/screen/board-test` | ดู memory board บนจอเวทีด้วยข้อมูลปลอมในเบราว์เซอร์ (`?n=30&p=40`, กด N = โพสต์ใหม่, P = รูปใหม่, H = ซ่อน, ← → เลื่อนบอร์ด) |
-| `/screen/booth-test` | ลอง photobooth แม้ปิดอยู่ (`?team=2`) |
+| `/screen/board-test` | ดู memory board บนจอเวทีด้วยรูปปลอมในเบราว์เซอร์ (`?p=40`, กด P = รูปใหม่, H = ลบรูปล่าสุด, ← → เลื่อนบอร์ด) |
+| `/screen/booth-test` | ลอง photobooth (กรอบ 1/4/8, สติกเกอร์, ข้อความ) แม้ปิดอยู่ (`?team=2`) |
 | `/screen/stage-test` | ดูจอระหว่างเล่นเกม (กด 1 / 2 สลับเกม, Space = เพลงเล่น/หยุด หรือเวลาเดิน/หยุด, ← → เปลี่ยนรอบ, R รีเซ็ตเวลา) |
 | `/api/health` | ตรวจการตั้งค่า |
 
@@ -56,7 +56,6 @@ SQL อยู่ใน `supabase/migrations/` — รันตามลำดั
 | `npm run load-test` | ทดสอบโหลดกับ URL จริง (ดูตัวเลือกในไฟล์ `scripts/load-test.ts`) แล้วลบข้อมูลทดสอบเอง |
 | `npm run load-test -- --clean` | ลบผู้เล่น `LT-…` ที่ค้างจากการทดสอบ |
 | `npm run seed-photos` | ใส่รูปปลอม 60 รูป (approved) ดูต้นไม้/คิวตรวจรูป (`-- --count 450`, `-- --status pending\|mixed`, `-- --dir ~/Pictures/x`, `-- --clean`) |
-| `npm run seed-notes` | ใส่โพสต์อิทปลอม 60 ใบ (เขียนโดยผู้เล่น seed — ต้องรัน `seed-photos` ก่อน) ดู memory board (`-- --count 200`, `-- --clean`) · `seed-photos -- --clean` ลบโพสต์พวกนี้ไปด้วย |
 | `npm run demo:scores` | ส่งคะแนนปลอมเพื่อดูแอนิเมชันกระดานคะแนน (`-- flood`, `-- clean`) |
 | `npm run purge-photos` | ลบรูปทั้งหมด (หลังงาน) |
 

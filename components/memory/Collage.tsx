@@ -1,8 +1,10 @@
 "use client";
 import type { CSSProperties } from "react";
+import "@fontsource/yusei-magic/400.css";
 import { rand, type MemoryPhoto, type Placed } from "@/lib/memory";
-import { NOTE_COLORS, NOTE_INK } from "@/lib/notes";
-import type { BoardNote } from "@/lib/types";
+
+/** Handwriting for the captions under the prints. */
+export const CAPTION_FONT = '"Yusei Magic", "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif';
 
 /** Linen pin board in a white frame. Sizes inside use cqw (% of the board width), so it scales anywhere. */
 export function LinenBoard({ children, className = "", style }: { children: React.ReactNode; className?: string; style?: CSSProperties }) {
@@ -23,7 +25,7 @@ export function LinenBoard({ children, className = "", style }: { children: Reac
   );
 }
 
-/** One board's items. `drop` = pin each item in with a short stagger (when a board comes into view). */
+/** One board's prints. `drop` = pin each one in with a short stagger (when a board comes into view). */
 export function Collage({
   placed,
   drop = false,
@@ -38,7 +40,7 @@ export function Collage({
       <style>{`@keyframes mem-pin { from { opacity: 0; transform: translate(-50%,-50%) rotate(var(--r)) scale(1.35); } to { opacity: 1; transform: translate(-50%,-50%) rotate(var(--r)) scale(1); } }`}</style>
       {placed.map((p) => (
         <div
-          key={p.item.key}
+          key={p.photo.id}
           className="absolute"
           style={
             {
@@ -48,15 +50,11 @@ export function Collage({
               zIndex: p.z,
               "--r": `${p.rot}deg`,
               transform: `translate(-50%,-50%) rotate(${p.rot}deg)`,
-              animation: drop ? `mem-pin 0.55s cubic-bezier(.2,1.4,.4,1) ${(rand(p.item.key, 9) * 1.2).toFixed(2)}s both` : undefined,
+              animation: drop ? `mem-pin 0.55s cubic-bezier(.2,1.4,.4,1) ${(rand(p.photo.id, 9) * 1.2).toFixed(2)}s both` : undefined,
             } as CSSProperties
           }
         >
-          {p.item.kind === "photo" ? (
-            <PhotoPrint photo={p.item.photo} w={p.w} onClick={onPhoto} />
-          ) : (
-            <NotePaper note={p.item.note} w={p.w} />
-          )}
+          <PhotoPrint photo={p.photo} w={p.w} onClick={onPhoto} />
         </div>
       ))}
     </>
@@ -64,7 +62,7 @@ export function Collage({
 }
 
 function Pin({ w }: { w: number }) {
-  const s = `${Math.max(0.9, w * 0.07)}cqw`;
+  const s = `${Math.max(0.9, w * 0.08)}cqw`;
   return (
     <span
       className="absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/3 rounded-full"
@@ -78,63 +76,36 @@ function Pin({ w }: { w: number }) {
   );
 }
 
-function timeLabel(at: string) {
-  return new Date(at).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tokyo" });
-}
-
+/**
+ * A print: the photo (L-size proportions) in a white border with a strip underneath for the caption.
+ * `w` = width in % of the container (cqw), so everything inside scales with it.
+ */
 export function PhotoPrint({ photo, w, onClick }: { photo: MemoryPhoto; w: number; onClick?: (p: MemoryPhoto) => void }) {
-  const tag = rand(photo.id, 7) < 0.35; // a little paper tag with the time on some prints
   return (
     <button
       type="button"
       onClick={onClick ? () => onClick(photo) : undefined}
-      className={`relative block w-full bg-white ${onClick ? "cursor-pointer" : "cursor-default"}`}
-      style={{ padding: `${w * 0.035}cqw`, boxShadow: "0.2cqw 0.5cqw 0.9cqw #0000004d" }}
+      className={`relative block w-full bg-[#fdfcf8] text-left ${onClick ? "cursor-pointer" : "cursor-default"}`}
+      style={{ padding: `${w * 0.035}cqw ${w * 0.035}cqw 0`, boxShadow: "0.2cqw 0.5cqw 0.9cqw #0000004d" }}
       tabIndex={onClick ? 0 : -1}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- signed Supabase URL */}
-      <img src={photo.url} alt="" loading="lazy" draggable={false} className="block max-h-[38cqw] w-full object-cover" />
-      <Pin w={w} />
-      {tag && (
-        <span
-          className="absolute bg-[#fbf8f1] px-[0.6em] py-[0.15em] text-[#4a4036] shadow"
-          style={{
-            fontSize: `${Math.max(0.9, w * 0.085)}cqw`,
-            fontFamily: '"Bradley Hand", "Segoe Print", cursive',
-            bottom: `${-w * 0.03}cqw`,
-            right: `${w * 0.06}cqw`,
-            rotate: `${(rand(photo.id, 8) - 0.5) * 16}deg`,
-          }}
-        >
-          {timeLabel(photo.at)}
+      <img src={photo.url} alt="" loading="lazy" draggable={false} className="block aspect-[89/127] w-full bg-[#e8e2d4] object-cover" />
+      <span
+        className="flex items-center justify-center overflow-hidden px-[4%] text-center leading-[1.15] text-[#3a2f28]"
+        style={{ height: `${w * 0.16}cqw`, fontSize: `${w * captionScale(photo.caption)}cqw`, fontFamily: CAPTION_FONT }}
+      >
+        <span className="line-clamp-2 whitespace-pre-line [overflow-wrap:anywhere] [text-wrap:balance] [word-break:keep-all]">
+          {photo.caption}
         </span>
-      )}
+      </span>
+      <Pin w={w} />
     </button>
   );
 }
 
-export function NotePaper({ note, w }: { note: BoardNote; w: number }) {
-  const len = [...note.body].length;
-  const k = len <= 8 ? 0.16 : len <= 16 ? 0.13 : len <= 28 ? 0.11 : 0.092;
-  return (
-    <div
-      className="relative flex aspect-square w-full items-center justify-center text-center"
-      style={{
-        background: NOTE_COLORS[note.color] ?? NOTE_COLORS[0],
-        color: NOTE_INK,
-        padding: `${w * 0.08}cqw`,
-        paddingTop: `${w * 0.12}cqw`,
-        boxShadow: "0.2cqw 0.5cqw 0.9cqw #0000004d",
-        fontFamily: '"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif',
-      }}
-    >
-      <Pin w={w} />
-      <p
-        className="line-clamp-6 whitespace-pre-line font-extrabold leading-tight [overflow-wrap:anywhere] [text-wrap:balance] [word-break:keep-all]"
-        style={{ fontSize: `${w * k}cqw` }}
-      >
-        {note.body}
-      </p>
-    </div>
-  );
+/** Font size (× print width) so up to 40 characters fit in two lines of the strip. */
+function captionScale(caption?: string | null) {
+  const n = caption ? [...caption].length : 0;
+  return n <= 10 ? 0.095 : n <= 20 ? 0.072 : n <= 30 ? 0.058 : 0.048;
 }

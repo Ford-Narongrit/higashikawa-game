@@ -10,6 +10,7 @@ type Photo = {
   id: string;
   status: Status;
   team_id: number;
+  caption: string | null;
   created_at: string;
   thumb_url: string;
   full_url: string;
@@ -109,7 +110,7 @@ export function PhotoReview({ onError }: { onError: (e: string) => void }) {
       {photos.length === 0 ? (
         <p className="py-8 text-center text-zinc-500">{t.noPhotos}</p>
       ) : (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
           {photos.map((p, i) => {
             const tm = teamById(p.team_id);
             return (
@@ -123,8 +124,13 @@ export function PhotoReview({ onError }: { onError: (e: string) => void }) {
                   src={p.thumb_url}
                   alt=""
                   onDoubleClick={() => setZoom(p.full_url)}
-                  className="aspect-square w-full cursor-zoom-in object-cover"
+                  className="aspect-[89/127] w-full cursor-zoom-in bg-black object-contain"
                 />
+                {p.caption && (
+                  <p className="whitespace-pre-line border-b border-zinc-800 bg-zinc-900 px-2 py-1.5 text-sm font-bold text-yellow-200">
+                    💬 {p.caption}
+                  </p>
+                )}
                 <figcaption className="flex items-center gap-2 p-2 text-sm">
                   <span style={{ color: tm?.color }}>{tm?.symbol}</span>
                   <span className="flex-1 truncate">

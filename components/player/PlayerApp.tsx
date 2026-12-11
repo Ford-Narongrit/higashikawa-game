@@ -7,7 +7,6 @@ import { teamById } from "@/lib/teams";
 import { clearToken, loadToken, postJson, saveToken } from "@/lib/token";
 import type { MeResponse, Room } from "@/lib/types";
 import { useLiveRefresh } from "@/lib/useLiveRefresh";
-import { BoardPanel } from "./BoardPanel";
 import { BoxPanel } from "./BoxPanel";
 import { PhotoPanel } from "./PhotoPanel";
 import { ScoreList } from "./ScoreList";
@@ -286,21 +285,13 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
           {copy.revealed.hello(me!.player.name)}
         </p>
         <BoxPanel token={token!} open={me!.state.box_open} team={team} initialCode={initialBoxCode} />
-        <PhotoPanel token={token!} open={me!.state.photo_open} />
-        <BoardPanel token={token!} open={me!.state.board_open} />
-        <section className="rounded-3xl bg-black/35 p-4 text-center backdrop-blur">
-          <h2 className="mb-1 text-lg font-bold text-white">📸 {copy.booth.title}</h2>
-          {me!.state.booth_open ? (
-            <>
-              <p className="mb-3 text-white/85">{copy.booth.cardSub}</p>
-              <Link href="/booth" className="block min-h-14 rounded-2xl bg-white px-5 py-3 text-xl font-bold text-black">
-                {copy.booth.enter}
-              </Link>
-            </>
-          ) : (
-            <p className="text-white/80">{copy.booth.closed}</p>
-          )}
-        </section>
+        <PhotoPanel token={token!} sendOpen={me!.state.photo_open} boothOpen={me!.state.booth_open} />
+        <Link
+          href="/board"
+          className="block min-h-14 rounded-2xl bg-black/35 px-5 py-4 text-center text-xl font-bold text-white backdrop-blur"
+        >
+          {copy.memory.open}
+        </Link>
         <ScoreList scores={me!.scores} myTeamId={team.id} />
       </Screen>
     </div>

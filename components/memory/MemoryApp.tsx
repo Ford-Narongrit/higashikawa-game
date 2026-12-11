@@ -2,12 +2,11 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Collage, LinenBoard } from "@/components/memory/Collage";
+import { CAPTION_FONT, Collage, LinenBoard } from "@/components/memory/Collage";
 import { BigButton, Screen } from "@/components/player/ui";
 import { copy } from "@/lib/copy";
-import { layoutBoards, mergeItems, PHONE_GRID, type MemoryPhoto } from "@/lib/memory";
+import { layoutBoards, PHONE_GRID, sortPhotos, type MemoryPhoto } from "@/lib/memory";
 import { loadToken } from "@/lib/token";
-import { useBoardNotes } from "@/lib/useBoardNotes";
 import { useMemoryPhotos } from "@/lib/useMemoryPhotos";
 
 const T = copy.memory;
@@ -47,24 +46,21 @@ export function MemoryApp() {
 }
 
 function Boards({ token }: { token: string }) {
-  const { notes } = useBoardNotes({ limit: 2000 });
   const auth = useMemo(() => ({ Authorization: `Bearer ${token}` }), [token]);
   const { photos } = useMemoryPhotos("/api/memories", auth);
   const [open, setOpen] = useState<MemoryPhoto | null>(null);
 
   const boards = useMemo(
-    () => layoutBoards(mergeItems(notes ?? [], photos ?? []), PHONE_GRID, PHONE_ASPECT).reverse(), // newest first
-    [notes, photos],
+    () => layoutBoards(sortPhotos(photos ?? []), PHONE_GRID, PHONE_ASPECT).reverse(), // newest first
+    [photos],
   );
 
-  if (!notes || !photos) return <p className="py-12 text-center text-white/70">{T.loading}</p>;
+  if (!photos) return <p className="py-12 text-center text-white/70">{T.loading}</p>;
   if (!boards.length) return <p className="py-12 text-center text-lg text-white/80">{T.empty}</p>;
 
   return (
     <>
       <p className="-mt-2 text-center text-sm text-white/75">
-        {copy.board.count(photos.length, notes.length)}
-        <br />
         {T.tapHint}
       </p>
       {boards.map((placed, i) => (
@@ -137,7 +133,12 @@ function Lightbox({ photo, token, onClose }: { photo: MemoryPhoto; token: string
         onClick={(e) => e.stopPropagation()}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- signed Supabase URL; a real <img> so long-press → save works */}
-        <img src={full ?? photo.url} alt="" className="max-h-[68dvh] max-w-[88vw] object-contain" />
+        <img src={full ?? photo.url} alt="" className="max-h-[62dvh] max-w-[88vw] object-contain" />
+        {photo.caption && (
+          <p className="max-w-[80vw] whitespace-pre-line py-2 text-center text-lg leading-tight text-[#3a2f28]" style={{ fontFamily: CAPTION_FONT }}>
+            {photo.caption}
+          </p>
+        )}
       </motion.div>
       <div className="flex w-full max-w-sm flex-col gap-2" onClick={(e) => e.stopPropagation()}>
         <BigButton onClick={save} disabled={!full}>

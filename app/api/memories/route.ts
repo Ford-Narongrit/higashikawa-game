@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   if (!player) return Response.json({ error: "unauthorized" }, { status: 401 });
   const { data, error } = await supabaseAdmin()
     .from("photos")
-    .select("id, thumb_path, created_at, reviewed_at")
+    .select("id, thumb_path, caption, created_at, reviewed_at")
     .eq("status", "approved")
     .order("reviewed_at", { nullsFirst: true })
     .limit(1000);
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
   const urls = await signPaths(data.map((p) => p.thumb_path), 2 * 60 * 60);
   return Response.json(
     data.flatMap((p) =>
-      urls[p.thumb_path] ? [{ id: p.id, url: urls[p.thumb_path], at: p.reviewed_at ?? p.created_at }] : [],
+      urls[p.thumb_path] ? [{ id: p.id, url: urls[p.thumb_path], caption: p.caption, at: p.reviewed_at ?? p.created_at }] : [],
     ),
     { headers: { "Cache-Control": "no-store" } },
   );

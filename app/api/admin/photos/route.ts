@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   const [list, ...counts] = await Promise.all([
     db
       .from("photos")
-      .select("id, status, path, thumb_path, team_id, created_at, player:players(name, room)")
+      .select("id, status, path, thumb_path, team_id, caption, created_at, player:players(name, room)")
       .eq("status", status)
       .order("created_at", { ascending: status === "pending" })
       .limit(status === "pending" ? 60 : 200),

@@ -1,4 +1,5 @@
 import { playerFromRequest } from "@/lib/auth";
+import { CAPTION_MAX, captionLength, cleanCaption } from "@/lib/caption";
 import { BUCKET, photoPaths, photoSettings, signPaths, UUID_RE } from "@/lib/photos";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
@@ -26,7 +27,10 @@ export async function GET(request: Request) {
   );
 }
 
-/** POST { id } (Bearer) → registers an uploaded photo for review once both files are in storage. */
+/**
+ * POST { id, caption? } (Bearer) → registers an uploaded photo for review once both files are in storage.
+ * `caption` (≤ CAPTION_MAX chars) shows under the photo on the memory board; it is reviewed with the photo.
+ */
 export async function POST(request: Request) {
   const player = await playerFromRequest(request);
   if (!player) return Response.json({ error: "unauthorized" }, { status: 401 });
@@ -34,6 +38,8 @@ export async function POST(request: Request) {
   if (typeof body.id !== "string" || !UUID_RE.test(body.id)) {
     return Response.json({ error: "id" }, { status: 400 });
   }
+  const caption = cleanCaption(body.caption);
+  if (captionLength(caption) > CAPTION_MAX) return Response.json({ error: "too_long" }, { status: 400 });
 
   const db = supabaseAdmin();
   const { path, thumb_path } = photoPaths(player.id, body.id);
@@ -61,6 +67,11 @@ export async function POST(request: Request) {
     if (error.code === "23505") return Response.json({ ok: true }); // retried after success
     console.error("submit_photo", error);
     return Response.json({ error: "server" }, { status: 500 });
+  }
+  if (caption) {
+    // submit_photo() predates captions; the row is still pending, so setting it right after is safe
+    const { error: capError } = await db.from("photos").update({ caption }).eq("id", data.id);
+    if (capError) console.error("photo caption", capError);
   }
   return Response.json({ id: data.id, status: data.status });
 }

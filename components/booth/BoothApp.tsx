@@ -4,42 +4,61 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { Furi } from "@/components/Furi";
 import { BigButton, ErrorText, Screen } from "@/components/player/ui";
+import { CAPTION_MAX, captionLength, cleanCaption } from "@/lib/caption";
 import { copy } from "@/lib/copy";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { teamById } from "@/lib/teams";
 import { loadToken } from "@/lib/token";
 import type { Team } from "@/lib/types";
+import { uploadPhoto } from "@/lib/uploadPhoto";
 import { useLiveRefresh } from "@/lib/useLiveRefresh";
 import {
   captureCell,
-  CELL_H,
-  CELL_W,
-  compose,
-  FILTERS,
-  FRAMES,
-  SHOTS,
-  type FilterKey,
-  type FrameKey,
+  cellAspect,
+  composeBase,
+  composeFinal,
+  EFFECT_KEYS,
+  LAYOUT_KEYS,
+  LAYOUTS,
+  OUT_H,
+  OUT_W,
+  THEME_KEYS,
+  type Deco,
+  type EffectKey,
+  type LayoutKey,
+  type ThemeKey,
 } from "./compose";
+import { DecoStage } from "./DecoStage";
+import { FONT_KEYS, FONTS, TEXT_COLORS, type FontKey } from "./fonts";
+import { STICKER_KEYS, STICKERS, type StickerKey } from "./stickers";
 
-type Phase = "camera" | "shooting" | "pick" | "result";
+type Phase = "layout" | "camera" | "edit" | "result";
 type Facing = "user" | "environment";
+type Final = { file: File; url: string; canvas: HTMLCanvasElement };
 
 const T = copy.booth;
 const COUNT_FROM = 3;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const isLine = () => typeof navigator !== "undefined" && /\bLine\//i.test(navigator.userAgent);
 
-/** フォトブース: 4 shots → an L-size print with two strips, saved on the phone (nothing is uploaded). */
+/**
+ * フォトブース: choose a frame (1 / 4 / 8 shots) → take the shots with the live camera → decorate
+ * (frame colour, effect, stickers, text) → save the L-size print on the phone (any number of times)
+ * and/or send it to the memory board (max_photos_per_player, reviewed, scores like any photo).
+ */
 export function BoothApp({ preview = false }: { preview?: boolean } = {}) {
-  const live = useBoothOpen(!preview);
-  const open = preview || live;
-  const team = useMyTeam();
-  const [phase, setPhase] = useState<Phase>("camera");
+  const status = useBoothStatus();
+  const [phase, setPhase] = useState<Phase>("layout");
+  const [layout, setLayout] = useState<LayoutKey>("four");
   const [shots, setShots] = useState<HTMLCanvasElement[]>([]);
+  const [theme, setTheme] = useState<ThemeKey>("night");
+  const [effect, setEffect] = useState<EffectKey>("none");
+  const [decos, setDecos] = useState<Deco[]>([]);
+  const [final, setFinal] = useState<Final | null>(null);
 
-  if (open === null) return <Shell>{null}</Shell>;
-  if (!open && phase === "camera") {
+  const open = preview || status.boothOpen || status.photoOpen;
+  if (status.loaded === false && !preview) return <Shell>{null}</Shell>;
+  if (!open && phase !== "result") {
     return (
       <Shell>
         <p className="py-16 text-center text-2xl font-bold">{T.closed}</p>
@@ -47,41 +66,61 @@ export function BoothApp({ preview = false }: { preview?: boolean } = {}) {
     );
   }
 
-  if (phase === "result") {
+  const restart = () => {
+    setShots([]);
+    setDecos([]);
+    setFinal(null);
+    setPhase("layout");
+  };
+
+  if (phase === "layout") {
     return (
-      <Result
-        shots={shots}
-        team={team}
-        onRetake={() => {
-          setShots([]);
+      <LayoutPicker
+        onPick={(l) => {
+          setLayout(l);
           setPhase("camera");
         }}
       />
     );
   }
-  if (phase === "pick") {
+  if (phase === "camera") {
     return (
-      <Picker
-        team={team}
+      <Camera
+        layout={layout}
+        team={status.team}
+        onBack={() => setPhase("layout")}
         onDone={(cells) => {
           setShots(cells);
-          setPhase("result");
+          setDecos([]);
+          setPhase("edit");
         }}
-        onBack={() => setPhase("camera")}
       />
     );
   }
-  return (
-    <Camera
-      team={team}
-      onShooting={(on) => setPhase(on ? "shooting" : "camera")}
-      onDone={(cells) => {
-        setShots(cells);
-        setPhase("result");
-      }}
-      onPick={() => setPhase("pick")}
-    />
-  );
+  if (phase === "edit") {
+    return (
+      <Editor
+        layout={layout}
+        shots={shots}
+        team={status.team}
+        theme={theme}
+        setTheme={setTheme}
+        effect={effect}
+        setEffect={setEffect}
+        decos={decos}
+        setDecos={setDecos}
+        onRetake={restart}
+        onDone={(f) => {
+          setFinal((old) => {
+            if (old) URL.revokeObjectURL(old.url);
+            return f;
+          });
+          setPhase("result");
+        }}
+      />
+    );
+  }
+  return <Result final={final!} layout={layout} status={status} onEdit={() => setPhase("edit")} onRestart={restart} />;
 }
 
 function Shell({ children, back = true }: { children: React.ReactNode; back?: boolean }) {
@@ -97,7 +136,7 @@ function Shell({ children, back = true }: { children: React.ReactNode; back?: bo
               {T.back}
             </Link>
           ) : (
-            <span />
+            <span className="w-12" />
           )}
           <h1 className="text-2xl font-black text-[#f5c542]">📸 {T.title}</h1>
           <span className="w-12" />
@@ -108,34 +147,108 @@ function Shell({ children, back = true }: { children: React.ReactNode; back?: bo
   );
 }
 
-/** game_state.booth_open, read with the anon key (no login needed, so the page also works in Safari). */
-function useBoothOpen(enabled: boolean): boolean | null {
-  const [open, setOpen] = useState<boolean | null>(null);
-  const refresh = useCallback(async () => {
-    const { data } = await supabaseBrowser().from("game_state").select("booth_open").maybeSingle();
-    if (data) setOpen(data.booth_open);
-  }, []);
-  useLiveRefresh(refresh, { connectedMs: 20_000, enabled });
-  return open;
-}
+// ---------------------------------------------------------------------------
+// Status: open flags (anon), login, team and how many board photos are left
+// ---------------------------------------------------------------------------
+type Status = {
+  loaded: boolean;
+  boothOpen: boolean;
+  photoOpen: boolean;
+  token: string | null;
+  team: Team | null;
+  max: number;
+  left: number;
+  reloadQuota: () => void;
+};
 
-/** The player's team for the team frame: from their login, or ?team=1..4 (link opened outside LINE). */
-function useMyTeam(): Team | null {
+function useBoothStatus(): Status {
+  const [flags, setFlags] = useState<{ booth_open: boolean; photo_open: boolean } | null>(null);
+  const [token, setToken] = useState<string | null>(null);
   const [team, setTeam] = useState<Team | null>(null);
+  const [quota, setQuota] = useState({ max: 2, left: 0 });
+
+  const refresh = useCallback(async () => {
+    const { data } = await supabaseBrowser().from("game_state").select("booth_open, photo_open").maybeSingle();
+    if (data) setFlags(data);
+  }, []);
+  useLiveRefresh(refresh, { connectedMs: 20_000 });
+
+  const reloadQuota = useCallback(() => {
+    const t = loadToken();
+    if (!t) return;
+    fetch("/api/photos", { headers: { Authorization: `Bearer ${t}` }, cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { max: number; photos: { status: string }[] } | null) => {
+        if (d) setQuota({ max: d.max, left: Math.max(0, d.max - d.photos.filter((p) => p.status !== "rejected").length) });
+      })
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
+    // ?team=1..4: the link opened outside LINE has no login, but can still use the team frame
     const fromUrl = teamById(Number(new URLSearchParams(location.search).get("team")) || null) ?? null;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the URL is only readable after mount
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the URL and localStorage are only readable after mount
     if (fromUrl) setTeam(fromUrl);
-    const token = loadToken();
-    if (!token) return;
-    fetch("/api/me", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" })
+    const t = loadToken();
+    setToken(t);
+    if (!t) return;
+    fetch("/api/me", { headers: { Authorization: `Bearer ${t}` }, cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => d && setTeam(teamById(d.player.team_id) ?? fromUrl))
       .catch(() => {});
-  }, []);
-  return team;
+    reloadQuota();
+  }, [reloadQuota]);
+
+  return {
+    loaded: flags !== null,
+    boothOpen: flags?.booth_open ?? false,
+    photoOpen: flags?.photo_open ?? false,
+    token,
+    team,
+    ...quota,
+    reloadQuota,
+  };
 }
 
+// ---------------------------------------------------------------------------
+// 1. Frame
+// ---------------------------------------------------------------------------
+function LayoutPicker({ onPick }: { onPick: (l: LayoutKey) => void }) {
+  return (
+    <Shell>
+      <p className="text-center text-xl font-bold">{T.layoutTitle}</p>
+      <div className="grid grid-cols-3 gap-3">
+        {LAYOUT_KEYS.map((l) => (
+          <button
+            key={l}
+            onClick={() => onPick(l)}
+            className="flex flex-col items-center gap-2 rounded-2xl bg-white/10 p-3 ring-2 ring-white/30 active:bg-white/25"
+          >
+            <LayoutIcon layout={l} />
+            <span className="text-xl font-black">{T.layouts[l].name}</span>
+            <span className="text-xs font-bold text-white/75">{T.layouts[l].sub}</span>
+          </button>
+        ))}
+      </div>
+    </Shell>
+  );
+}
+
+/** Mini drawing of the print: where the photos go. */
+function LayoutIcon({ layout }: { layout: LayoutKey }) {
+  return (
+    <svg viewBox={`0 0 ${OUT_W} ${OUT_H}`} className="w-full rounded bg-[#2b1f55] shadow-lg">
+      {LAYOUTS[layout].cells.map((c, i) => (
+        <rect key={i} x={c.x} y={c.y} width={c.w} height={c.h} rx={12} fill="#fff7e6" opacity={0.9} />
+      ))}
+      {layout === "eight" && <line x1={OUT_W / 2} x2={OUT_W / 2} y1={0} y2={OUT_H} stroke="#fff" strokeWidth={8} strokeDasharray="30 30" opacity={0.5} />}
+    </svg>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 2. Camera
+// ---------------------------------------------------------------------------
 function LineHint({ team }: { team: Team | null }) {
   const [line, setLine] = useState(false);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- the user agent is only readable after mount
@@ -154,22 +267,25 @@ function LineHint({ team }: { team: Team | null }) {
 }
 
 function Camera({
+  layout,
   team,
-  onShooting,
+  onBack,
   onDone,
-  onPick,
 }: {
+  layout: LayoutKey;
   team: Team | null;
-  onShooting: (on: boolean) => void;
+  onBack: () => void;
   onDone: (cells: HTMLCanvasElement[]) => void;
-  onPick: () => void;
 }) {
+  const total = LAYOUTS[layout].shots;
+  const aspect = cellAspect(layout);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const alive = useRef(true);
   const [facing, setFacing] = useState<Facing>("user");
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [appMode, setAppMode] = useState(false);
   const [running, setRunning] = useState(false);
   const [count, setCount] = useState<number | null>(null);
   const [flash, setFlash] = useState(0);
@@ -183,7 +299,7 @@ function Camera({
       setFailed(false);
       try {
         const s = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 960 } },
+          video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1440 } },
           audio: false,
         });
         if (cancelled) return s.getTracks().forEach((t) => t.stop());
@@ -209,39 +325,43 @@ function Camera({
     const v = video.current;
     if (!v || !ready || running) return;
     setRunning(true);
-    onShooting(true);
     const cells: HTMLCanvasElement[] = [];
-    for (let i = 0; i < SHOTS; i++) {
+    for (let i = 0; i < total; i++) {
       for (let n = COUNT_FROM; n >= 1; n--) {
         setCount(n);
         await sleep(1000);
         if (!alive.current) return;
       }
       setCount(null);
-      const cell = captureCell(v, v.videoWidth, v.videoHeight, facing === "user");
+      const cell = captureCell(layout, v, v.videoWidth, v.videoHeight, facing === "user");
       cells.push(cell);
       setFlash((f) => f + 1);
-      setTaken((t) => [...t, cell.toDataURL("image/jpeg", 0.6)]);
-      await sleep(900);
+      setTaken((t) => [...t, cell.toDataURL("image/jpeg", 0.5)]);
+      await sleep(800);
       if (!alive.current) return;
     }
     onDone(cells);
   }
 
+  if (appMode) return <CameraApp layout={layout} team={team} onDone={onDone} onBack={() => setAppMode(false)} />;
+
   return (
-    <Shell back={!running}>
-      {!failed && <p className="text-center text-lg font-bold">{T.howTo}</p>}
+    <Shell back={false}>
+      {!failed && <p className="text-center text-lg font-bold">{T.howTo(total)}</p>}
       {failed ? (
         <div className="flex flex-col gap-4">
           <ErrorText text={T.noCamera} />
           <LineHint team={team} />
-          <BigButton onClick={onPick}>🖼 {T.pickInstead}</BigButton>
+          <BigButton onClick={() => setAppMode(true)}>📷 {T.takeInstead}</BigButton>
+          <BigButton variant="ghost" onClick={onBack}>
+            {T.back}
+          </BigButton>
         </div>
       ) : (
         <>
           <div
-            className="relative w-full overflow-hidden rounded-2xl border-4 border-white bg-black shadow-2xl"
-            style={{ aspectRatio: `${CELL_W} / ${CELL_H}` }}
+            className="relative mx-auto w-full overflow-hidden rounded-2xl border-4 border-white bg-black shadow-2xl"
+            style={{ aspectRatio: `${aspect}`, maxWidth: `calc(58dvh * ${aspect})` }}
           >
             <video
               ref={video}
@@ -251,9 +371,7 @@ function Camera({
               className="h-full w-full object-cover"
               style={{ transform: facing === "user" ? "scaleX(-1)" : undefined }}
             />
-            {!ready && (
-              <p className="absolute inset-0 flex items-center justify-center text-lg text-white/80">{T.loading}</p>
-            )}
+            {!ready && <p className="absolute inset-0 flex items-center justify-center text-lg text-white/80">{T.loading}</p>}
             <AnimatePresence>
               {count !== null && (
                 <motion.span
@@ -276,9 +394,9 @@ function Camera({
                 transition={{ duration: 0.5 }}
               />
             )}
-            {running && (
+            {running && total > 1 && (
               <span className="absolute left-3 top-3 rounded-full bg-black/60 px-3 py-1 text-lg font-black">
-                {T.shot(Math.min(taken.length + 1, SHOTS), SHOTS)}
+                {T.shot(Math.min(taken.length + 1, total), total)}
               </span>
             )}
             {!running && ready && (
@@ -291,26 +409,24 @@ function Camera({
               </button>
             )}
           </div>
-          <div className="grid grid-cols-4 gap-2">
-            {Array.from({ length: SHOTS }, (_, i) => (
-              <div
-                key={i}
-                className="overflow-hidden rounded-lg border-2 border-white/40 bg-white/10"
-                style={{ aspectRatio: `${CELL_W} / ${CELL_H}` }}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element -- local data URL */}
-                {taken[i] && <img src={taken[i]} alt="" className="h-full w-full object-cover" />}
-              </div>
-            ))}
-          </div>
+          {total > 1 && (
+            <div className={`grid gap-1.5 ${total > 4 ? "grid-cols-8" : "grid-cols-4"}`}>
+              {Array.from({ length: total }, (_, i) => (
+                <div key={i} className="overflow-hidden rounded-md border-2 border-white/40 bg-white/10" style={{ aspectRatio: `${aspect}` }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- local data URL */}
+                  {taken[i] && <img src={taken[i]} alt="" className="h-full w-full object-cover" />}
+                </div>
+              ))}
+            </div>
+          )}
           {!running && (
             <>
               <BigButton onClick={shoot} disabled={!ready} className="min-h-16 text-2xl">
                 {T.start}
               </BigButton>
               <LineHint team={team} />
-              <BigButton variant="ghost" onClick={onPick}>
-                {T.pickInstead}
+              <BigButton variant="ghost" onClick={onBack}>
+                {T.back}
               </BigButton>
             </>
           )}
@@ -320,21 +436,28 @@ function Camera({
   );
 }
 
-/** Fallback without a live camera (LINE browser, permission denied): pick or take 4 photos one by one. */
-function Picker({
+/**
+ * Without a live camera (LINE browser, permission denied): take each shot with the phone's camera
+ * app. `capture` opens the camera directly — no picking from the album.
+ */
+function CameraApp({
+  layout,
   team,
   onDone,
   onBack,
 }: {
+  layout: LayoutKey;
   team: Team | null;
   onDone: (cells: HTMLCanvasElement[]) => void;
   onBack: () => void;
 }) {
-  const [cells, setCells] = useState<(HTMLCanvasElement | null)[]>(Array(SHOTS).fill(null));
-  const [previews, setPreviews] = useState<(string | null)[]>(Array(SHOTS).fill(null));
+  const total = LAYOUTS[layout].shots;
+  const aspect = cellAspect(layout);
+  const [cells, setCells] = useState<(HTMLCanvasElement | null)[]>(Array(total).fill(null));
+  const [previews, setPreviews] = useState<(string | null)[]>(Array(total).fill(null));
   const [error, setError] = useState<string | null>(null);
 
-  async function choose(i: number, e: ChangeEvent<HTMLInputElement>) {
+  async function take(i: number, e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
@@ -344,39 +467,38 @@ function Picker({
       const img = new Image();
       img.src = url;
       await img.decode();
-      const cell = captureCell(img, img.naturalWidth, img.naturalHeight, false);
+      const cell = captureCell(layout, img, img.naturalWidth, img.naturalHeight, false);
       setCells((c) => c.map((x, j) => (j === i ? cell : x)));
-      setPreviews((p) => p.map((x, j) => (j === i ? cell.toDataURL("image/jpeg", 0.6) : x)));
+      setPreviews((p) => p.map((x, j) => (j === i ? cell.toDataURL("image/jpeg", 0.5) : x)));
     } catch {
-      setError(copy.photo.badFile);
+      setError(T.noCamera);
     } finally {
       URL.revokeObjectURL(url);
     }
   }
 
-  const done = cells.every(Boolean);
   return (
     <Shell back={false}>
-      <p className="text-center text-lg font-bold">{T.pickTitle}</p>
-      <div className="grid grid-cols-2 gap-3">
+      <p className="text-center text-lg font-bold">{T.takeTitle(total)}</p>
+      <div className={`grid gap-2 ${total === 1 ? "mx-auto w-2/3 grid-cols-1" : total === 4 ? "grid-cols-2" : "grid-cols-4"}`}>
         {cells.map((_, i) => (
           <label
             key={i}
-            className="relative flex cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-white/60 bg-white/10 text-lg font-bold"
-            style={{ aspectRatio: `${CELL_W} / ${CELL_H}` }}
+            className="relative flex cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-white/60 bg-white/10 text-sm font-bold"
+            style={{ aspectRatio: `${aspect}` }}
           >
             {previews[i] ? (
               // eslint-disable-next-line @next/next/no-img-element -- local data URL
               <img src={previews[i]!} alt="" className="absolute inset-0 h-full w-full object-cover" />
             ) : (
-              <span>＋ {T.pickSlot(i + 1)}</span>
+              <span>📷 {T.takeSlot(i + 1)}</span>
             )}
-            <input type="file" accept="image/*" className="hidden" onChange={(e) => choose(i, e)} />
+            <input type="file" accept="image/*" capture="user" className="hidden" onChange={(e) => take(i, e)} />
           </label>
         ))}
       </div>
       <ErrorText text={error} />
-      <BigButton disabled={!done} onClick={() => onDone(cells as HTMLCanvasElement[])}>
+      <BigButton disabled={!cells.every(Boolean)} onClick={() => onDone(cells as HTMLCanvasElement[])}>
         {T.make}
       </BigButton>
       <LineHint team={team} />
@@ -387,87 +509,296 @@ function Picker({
   );
 }
 
-function Result({ shots, team, onRetake }: { shots: HTMLCanvasElement[]; team: Team | null; onRetake: () => void }) {
-  const [frame, setFrame] = useState<FrameKey>("night");
-  const [filter, setFilter] = useState<FilterKey>("color");
-  const [file, setFile] = useState<File | null>(null);
-  const [url, setUrl] = useState<string | null>(null);
+// ---------------------------------------------------------------------------
+// 3. Decorate
+// ---------------------------------------------------------------------------
+type Tab = "theme" | "effect" | "sticker" | "text";
+let nextDecoId = 1;
+
+function Editor({
+  layout,
+  shots,
+  team,
+  theme,
+  setTheme,
+  effect,
+  setEffect,
+  decos,
+  setDecos,
+  onRetake,
+  onDone,
+}: {
+  layout: LayoutKey;
+  shots: HTMLCanvasElement[];
+  team: Team | null;
+  theme: ThemeKey;
+  setTheme: (t: ThemeKey) => void;
+  effect: EffectKey;
+  setEffect: (e: EffectKey) => void;
+  decos: Deco[];
+  setDecos: (fn: (d: Deco[]) => Deco[]) => void;
+  onRetake: () => void;
+  onDone: (f: Final) => void;
+}) {
+  const [tab, setTab] = useState<Tab>("sticker");
+  const [selected, setSelected] = useState<number | null>(null);
+  const [base, setBase] = useState<string | null>(null);
+  const baseCanvas = useRef<HTMLCanvasElement | null>(null);
+  const [busy, setBusy] = useState(false);
+  // text tool: edits the selected text, or is used for the next one
+  const [text, setText] = useState("");
+  const [font, setFont] = useState<FontKey>("pop");
+  const [color, setColor] = useState(TEXT_COLORS[0]);
 
   useEffect(() => {
     let cancelled = false;
     let made: string | null = null;
     const canvas = document.createElement("canvas");
-    compose(canvas, shots, { frame, filter, team });
+    composeBase(canvas, shots, { layout, theme, effect, team });
+    baseCanvas.current = canvas;
     canvas.toBlob(
       (blob) => {
         if (!blob || cancelled) return;
         made = URL.createObjectURL(blob);
-        setFile(new File([blob], `higashikawa-xmas-${Date.now()}.jpg`, { type: "image/jpeg" }));
-        setUrl(made);
+        setBase(made);
       },
       "image/jpeg",
-      0.92,
+      0.9,
     );
     return () => {
       cancelled = true;
       if (made) URL.revokeObjectURL(made);
     };
-  }, [shots, frame, filter, team]);
+  }, [shots, layout, theme, effect, team]);
 
+  const sel = decos.find((d) => d.id === selected) ?? null;
+  const selText = sel?.kind === "text" ? sel : null;
+
+  function select(id: number | null) {
+    setSelected(id);
+    const d = decos.find((x) => x.id === id);
+    if (d?.kind === "text") {
+      setText(d.text);
+      setFont(d.font);
+      setColor(d.color);
+      setTab("text");
+    }
+  }
+
+  function patchText(p: Partial<{ text: string; font: FontKey; color: string }>) {
+    if (p.text !== undefined) setText(p.text);
+    if (p.font) setFont(p.font);
+    if (p.color) setColor(p.color);
+    if (selText) {
+      const id = selText.id;
+      setDecos((ds) => ds.map((d) => (d.id === id && d.kind === "text" ? { ...d, ...p, text: p.text?.trim() ? p.text : d.text } : d)));
+    }
+  }
+
+  function addSticker(s: StickerKey) {
+    const id = nextDecoId++;
+    const spread = () => (Math.random() - 0.5) * 240;
+    setDecos((ds) => [...ds, { id, kind: "sticker", sticker: s, x: OUT_W / 2 + spread(), y: OUT_H * 0.4 + spread(), size: 300, rot: (Math.random() - 0.5) * 24 }]);
+    setSelected(id);
+  }
+
+  function addText() {
+    const t = text.trim();
+    if (!t) return;
+    const id = nextDecoId++;
+    setDecos((ds) => [...ds, { id, kind: "text", text: t, font, color, x: OUT_W / 2, y: OUT_H * 0.45, size: 120, rot: -4 }]);
+    setSelected(id);
+  }
+
+  async function done() {
+    if (!baseCanvas.current || busy) return;
+    setBusy(true);
+    setSelected(null);
+    try {
+      const canvas = await composeFinal(baseCanvas.current, decos);
+      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.92));
+      if (!blob) return;
+      onDone({ file: new File([blob], `higashikawa-xmas-${Date.now()}.jpg`, { type: "image/jpeg" }), url: URL.createObjectURL(blob), canvas });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Shell back={false}>
+      <div className="mx-auto w-full" style={{ maxWidth: `calc(54dvh * ${OUT_W / OUT_H})` }}>
+        <DecoStage base={base} decos={decos} onChange={setDecos} selected={selected} onSelect={select} />
+      </div>
+
+      <div className="grid grid-cols-4 gap-1 rounded-2xl bg-black/30 p-1">
+        {(Object.keys(T.tabs) as Tab[]).map((t) => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={`flex min-h-12 flex-col items-center justify-center rounded-xl text-xs font-bold leading-tight ${tab === t ? "bg-white text-black" : "text-white/85"}`}
+          >
+            <span className="text-lg leading-none">{T.tabs[t].split(" ")[0]}</span>
+            {T.tabs[t].split(" ").slice(1).join(" ")}
+          </button>
+        ))}
+      </div>
+
+      <div className="min-h-[9.5rem]">
+        {tab === "theme" && (
+          <ChipRow
+            options={THEME_KEYS.filter((k) => k !== "team" || team).map((k) => ({ key: k, label: T.themes[k] }))}
+            value={theme}
+            onChange={setTheme}
+          />
+        )}
+        {tab === "effect" && (
+          <ChipRow options={EFFECT_KEYS.map((k) => ({ key: k, label: T.effects[k] }))} value={effect} onChange={setEffect} />
+        )}
+        {tab === "sticker" && (
+          <>
+            <div className="grid grid-cols-6 gap-1.5">
+              {STICKER_KEYS.map((s) => (
+                <button key={s} onClick={() => addSticker(s)} className="flex aspect-square items-center justify-center rounded-xl bg-white/15 p-1.5 active:bg-white/35">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- inline SVG data URL */}
+                  <img src={STICKERS[s].url} alt="" className="max-h-full max-w-full" />
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-center text-xs text-white/70">{T.stickerHint}</p>
+          </>
+        )}
+        {tab === "text" && (
+          <div className="flex flex-col gap-2">
+            <textarea
+              value={text}
+              onChange={(e) => patchText({ text: e.target.value.split("\n").slice(0, 2).join("\n").slice(0, 24) })}
+              placeholder={T.textPlaceholder}
+              rows={2}
+              className="w-full resize-none rounded-xl bg-white px-3 py-2 text-xl text-black outline-none"
+              style={{ fontFamily: FONTS[font].family }}
+            />
+            <div className="flex gap-1.5 overflow-x-auto pb-1">
+              {FONT_KEYS.map((f) => (
+                <button
+                  key={f}
+                  onClick={() => patchText({ font: f })}
+                  className={`shrink-0 rounded-xl px-3 py-2 text-base ${font === f ? "bg-white text-black" : "bg-white/15 text-white"}`}
+                  style={{ fontFamily: FONTS[f].family }}
+                >
+                  {T.fonts[f]}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex gap-1.5">
+                {TEXT_COLORS.map((c) => (
+                  <button
+                    key={c}
+                    onClick={() => patchText({ color: c })}
+                    aria-label={c}
+                    className={`h-8 w-8 rounded-full border-2 ${color === c ? "border-white ring-2 ring-white" : "border-white/40"}`}
+                    style={{ background: c }}
+                  />
+                ))}
+              </div>
+              {!selText && (
+                <button onClick={addText} disabled={!text.trim()} className="rounded-xl bg-[#f5c542] px-3 py-2 font-bold text-black disabled:opacity-40">
+                  {T.textAdd}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <BigButton onClick={done} disabled={!base || busy} className="min-h-16 text-2xl">
+        {busy ? T.making : T.done}
+      </BigButton>
+      <BigButton variant="ghost" onClick={onRetake}>
+        {T.retake}
+      </BigButton>
+    </Shell>
+  );
+}
+
+function ChipRow<K extends string>({ options, value, onChange }: { options: { key: K; label: string }[]; value: K; onChange: (k: K) => void }) {
+  return (
+    <div className="grid grid-cols-4 gap-2">
+      {options.map((o) => (
+        <button
+          key={o.key}
+          onClick={() => onChange(o.key)}
+          className={`min-h-12 rounded-xl text-base font-bold transition ${value === o.key ? "bg-white text-black" : "border-2 border-white/40 text-white"}`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 4. Save / send
+// ---------------------------------------------------------------------------
+function Result({
+  final,
+  layout,
+  status,
+  onEdit,
+  onRestart,
+}: {
+  final: Final;
+  layout: LayoutKey;
+  status: Status;
+  onEdit: () => void;
+  onRestart: () => void;
+}) {
   async function save() {
-    if (!file) return;
-    // iOS / Android: the share sheet has "Save Image" (写真に保存) → goes straight to the photo library
-    if (navigator.canShare?.({ files: [file] })) {
+    // iOS / Android: the share sheet has "Save Image" (画像を保存) → goes straight to the photo library
+    if (navigator.canShare?.({ files: [final.file] })) {
       try {
-        await navigator.share({ files: [file] });
+        await navigator.share({ files: [final.file] });
         return;
       } catch (e) {
         if ((e as Error).name === "AbortError") return;
       }
     }
     const a = document.createElement("a");
-    a.href = url!;
-    a.download = file.name;
+    a.href = final.url;
+    a.download = final.file.name;
     a.click();
   }
 
   return (
-    <Shell>
-      <div className="mx-auto w-full max-w-[20rem]" style={{ aspectRatio: "89 / 127" }}>
-        {url ? (
-          // eslint-disable-next-line @next/next/no-img-element -- local blob URL; a real <img> so long-press → save works
-          <img src={url} alt={T.title} className="h-full w-full rounded-md shadow-2xl" />
-        ) : (
-          <p className="flex h-full items-center justify-center text-white/70">{T.making}</p>
-        )}
+    <Shell back={false}>
+      <p className="text-center text-2xl font-black">{T.resultTitle}</p>
+      <div className="mx-auto w-full" style={{ maxWidth: `calc(50dvh * ${OUT_W / OUT_H})` }}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- local blob URL; a real <img> so long-press → save works */}
+        <img src={final.url} alt={T.title} className="w-full rounded-md shadow-2xl" />
       </div>
 
-      <Chips
-        label={T.frame}
-        options={FRAMES.filter((f) => f !== "team" || team).map((f) => ({ key: f, label: T.frames[f] }))}
-        value={frame}
-        onChange={setFrame}
-      />
-      <Chips
-        label={T.filter}
-        options={FILTERS.map((f) => ({ key: f, label: T.filters[f] }))}
-        value={filter}
-        onChange={setFilter}
-      />
+      <SendToBoard key={final.url} final={final} status={status} />
 
-      <BigButton onClick={save} disabled={!file} className="min-h-16 text-2xl">
+      <BigButton onClick={save} className="min-h-16 text-2xl">
         {T.save}
       </BigButton>
       <p className="-mt-3 text-center text-sm text-white/75">{T.saveHint}</p>
 
+      <div className="grid grid-cols-2 gap-2">
+        <BigButton variant="secondary" onClick={onEdit} className="text-base">
+          {T.edit}
+        </BigButton>
+        <BigButton variant="secondary" onClick={onRestart} className="text-base">
+          {T.retake}
+        </BigButton>
+      </div>
+
       <section className="rounded-2xl bg-white p-4 text-black">
         <h2 className="mb-2 text-center text-lg font-black">🏪 {T.printTitle}</h2>
         <ol className="flex flex-col gap-2">
-          {T.printSteps.map((s, i) => (
+          {[...T.printSteps, ...(layout === "eight" ? [T.printCut] : [])].map((s, i) => (
             <li key={i} className="flex gap-3 text-base font-bold">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#c8102e] text-white">
-                {i + 1}
-              </span>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#c8102e] text-white">{i + 1}</span>
               <span>
                 <Furi text={s} />
               </span>
@@ -475,41 +806,84 @@ function Result({ shots, team, onRetake }: { shots: HTMLCanvasElement[]; team: T
           ))}
         </ol>
       </section>
-
-      <BigButton variant="secondary" onClick={onRetake}>
-        📸 {T.retake}
-      </BigButton>
     </Shell>
   );
 }
 
-function Chips<K extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: { key: K; label: string }[];
-  value: K;
-  onChange: (k: K) => void;
-}) {
+/** Sends this picture (with an optional caption) to the review queue → the memory board. */
+function SendToBoard({ final, status }: { final: Final; status: Status }) {
+  const [caption, setCaption] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+  const [error, setError] = useState<string | null>(null);
+  const len = captionLength(caption);
+
+  let blocked: React.ReactNode = null;
+  if (!status.token) {
+    blocked = (
+      <>
+        <p className="text-center font-bold">{T.needLogin}</p>
+        <Link href="/" className="block rounded-xl bg-white py-3 text-center font-bold text-black">
+          {copy.memory.goJoin}
+        </Link>
+      </>
+    );
+  } else if (!status.photoOpen) blocked = <p className="text-center font-bold text-white/85">{T.sendClosed}</p>;
+  else if (status.left <= 0 && state !== "sent") blocked = <p className="text-center font-bold text-white/85">{T.sendNone(status.max)}</p>;
+
+  async function send() {
+    if (state !== "idle" || len > CAPTION_MAX) return;
+    setState("sending");
+    setError(null);
+    try {
+      const thumb = document.createElement("canvas");
+      thumb.width = 420;
+      thumb.height = Math.round((420 * OUT_H) / OUT_W);
+      thumb.getContext("2d")!.drawImage(final.canvas, 0, 0, thumb.width, thumb.height);
+      const thumbBlob = await new Promise<Blob | null>((r) => thumb.toBlob(r, "image/jpeg", 0.8));
+      if (!thumbBlob) throw new Error("server");
+      await uploadPhoto(status.token!, final.file, thumbBlob, cleanCaption(caption));
+      setState("sent");
+      status.reloadQuota();
+    } catch (e) {
+      const code = e instanceof Error ? e.message : "";
+      setState("idle");
+      if (code === "photo_limit") {
+        status.reloadQuota();
+        setError(T.sendNone(status.max));
+      } else if (code === "closed") setError(T.sendClosed);
+      else if (code === "too_long") setError(T.tooLong(CAPTION_MAX));
+      else if (code === "no_team" || code === "unauthorized") setError(T.needLogin);
+      else setError(copy.photo.failed);
+    }
+  }
+
   return (
-    <div className="flex items-center gap-3">
-      <span className="w-16 shrink-0 text-sm font-bold text-white/80">{label}</span>
-      <div className="flex flex-1 gap-2">
-        {options.map((o) => (
-          <button
-            key={o.key}
-            onClick={() => onChange(o.key)}
-            className={`min-h-12 flex-1 rounded-xl text-lg font-bold transition ${
-              value === o.key ? "bg-white text-black" : "border-2 border-white/40 text-white"
-            }`}
-          >
-            {o.label}
-          </button>
-        ))}
-      </div>
-    </div>
+    <section className="flex flex-col gap-2 rounded-2xl bg-black/35 p-4">
+      <h2 className="text-center text-lg font-black text-[#f5c542]">{T.send}</h2>
+      {state === "sent" ? (
+        <p className="rounded-xl bg-green-500 py-3 text-center text-lg font-black">✅ {T.sent}</p>
+      ) : blocked ? (
+        blocked
+      ) : (
+        <>
+          <p className="text-center text-sm font-bold text-white/85">{T.sendLeft(status.left, status.max)}</p>
+          <label className="text-sm font-bold text-white/85">{T.captionLabel}</label>
+          <textarea
+            value={caption}
+            onChange={(e) => setCaption(e.target.value.split("\n").slice(0, 2).join("\n"))}
+            placeholder={T.captionPlaceholder}
+            rows={2}
+            className="w-full resize-none rounded-xl bg-white px-3 py-2 text-lg text-black outline-none"
+          />
+          <p className={`-mt-1 text-right text-xs ${len > CAPTION_MAX ? "font-bold text-red-300" : "text-white/60"}`}>
+            {T.captionCount(len, CAPTION_MAX)}
+          </p>
+          <ErrorText text={error} />
+          <BigButton onClick={send} disabled={state === "sending" || len > CAPTION_MAX} className="bg-[#f5c542]!">
+            {state === "sending" ? T.sending : T.sendGo}
+          </BigButton>
+        </>
+      )}
+    </section>
   );
 }
