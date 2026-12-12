@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
 import { Furi } from "@/components/Furi";
 import { SentPhotos } from "@/components/player/SentPhotos";
@@ -818,7 +819,7 @@ function Result({
 
   const blocked = sendBlocked(t, status, sent);
   return (
-    <Shell back={false}>
+    <Shell>
       <Printer url={final.url} animate={!printed} onPrinted={() => setPrinted(true)} label={T.printing} />
 
       {printed && (
@@ -857,6 +858,13 @@ function Result({
               </span>
             </BigButton>
           </div>
+
+          <Link
+            href="/"
+            className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-white/40 px-5 py-3 text-lg font-bold text-white active:bg-white/10"
+          >
+            {T.home}
+          </Link>
 
           <section className="rounded-2xl bg-white p-4 text-black">
             <h2 className="mb-2 flex items-center justify-center gap-2 text-lg font-black">
@@ -934,6 +942,7 @@ function sendBlocked(t: Dict, status: Status, sent: boolean): React.ReactNode {
 /** Its own page: write a short message, then swipe the photo up to send it to the review queue → the board. */
 function SendPage({ final, status, onBack, onSent }: { final: Final; status: Status; onBack: () => void; onSent: () => void }) {
   const t = useT();
+  const router = useRouter();
   const T = t.booth;
   const [caption, setCaption] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
@@ -961,6 +970,8 @@ function SendPage({ final, status, onBack, onSent }: { final: Final; status: Sta
       setState("sent");
       status.reloadQuota();
       onSent();
+      // back to the player's book once the "sent" check has shown for a moment
+      setTimeout(() => router.push("/"), 1800);
     } catch (e) {
       const code = e instanceof Error ? e.message : "";
       setState("idle");
@@ -985,7 +996,9 @@ function SendPage({ final, status, onBack, onSent }: { final: Final; status: Sta
             <CheckIcon size={56} />
           </span>
           <p className="text-2xl font-black">{T.sent}</p>
-          <BigButton onClick={onBack}>{t.common.back}</BigButton>
+          <Link href="/" className="block w-full rounded-2xl bg-white px-5 py-4 text-xl font-bold text-black">
+            {T.home}
+          </Link>
         </motion.div>
       ) : (
         <>

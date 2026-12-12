@@ -16,7 +16,7 @@ import { HomeBook } from "./wonder/HomeBook";
 
 const ticketKey = (playerId: string) => `hg_ticket_${playerId}`;
 
-type View = "boot" | "join" | "conflict" | "rejoin" | "pin" | "home";
+type View = "boot" | "join" | "conflict" | "rejoin" | "home";
 
 export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) {
   const t = useT();
@@ -26,7 +26,6 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
   const [name, setName] = useState("");
   const [room, setRoom] = useState<Room | null>(null);
   const [pinInput, setPinInput] = useState("");
-  const [shownPin, setShownPin] = useState("");
   // remembered on this phone so the ticket can show it (the server only has a hash)
   const [pin, setPin] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +65,7 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
 
   const waitingForTeam = !me?.player.team_id;
   useLiveRefresh(refresh, {
-    enabled: !!token && (view === "home" || view === "pin"),
+    enabled: !!token && view === "home",
     connectedMs: waitingForTeam ? 5_000 : 10_000,
   });
 
@@ -92,8 +91,8 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
       signIn(data.token);
       savePin(data.pin);
       setPin(data.pin);
-      setShownPin(data.pin);
-      return setView("pin");
+      // no separate PIN page any more (Ford 2026-12-12): the PIN is on the ticket, which can be saved
+      return setView("home");
     }
     setError(status === 0 ? t.common.network : t.common.unknown);
   }
@@ -237,29 +236,9 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
     );
   }
 
-  if (view === "pin") {
-    return (
-      <DarkScreen>
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          <p className="mt-6 text-2xl font-black text-[#f5c542]">{t.pin.title}</p>
-          <Cheshire pin={shownPin} className="w-full max-w-[22rem]" />
-          <p className="text-xl font-bold">
-            {name}（{room}）
-          </p>
-          <p className="text-lg font-bold text-[#f5c542]">{t.ticket.saveHint}</p>
-          <p className="text-base text-[#d9c2ff]">{t.pin.why}</p>
-        </div>
-        <SaveTicketButton team={teamById(me?.player.team_id ?? null) ?? null} name={name} room={room ?? ""} pin={shownPin} />
-        <GateButton variant="dim" onClick={() => go("home")}>
-          {t.pin.ok}
-        </GateButton>
-      </DarkScreen>
-    );
-  }
-
   // view === "home"
   const team = teamById(me!.player.team_id);
-  if (!team) return <Waiting boxLater={!!initialBoxCode} />;
+  if (!team) return <Waiting boxLater={!!initialBoxCode} ticket={{ name: me!.player.name, room: me!.player.room, pin }} />;
   if (ticketSeen === null) return null;
   if (!ticketSeen) {
     return (
@@ -328,7 +307,7 @@ function GateButton({
 }
 
 /** Before the teams are revealed: the dimension door. */
-export function Waiting({ boxLater }: { boxLater: boolean }) {
+export function Waiting({ boxLater, ticket }: { boxLater: boolean; ticket?: { name: string; room: string; pin: string | null } }) {
   const t = useT();
   return (
     <DarkScreen>
@@ -338,6 +317,13 @@ export function Waiting({ boxLater }: { boxLater: boolean }) {
         <LoadingDots />
         {boxLater && <p className="rounded-xl bg-white/10 px-4 py-3">{t.wait.boxLater}</p>}
       </div>
+      {/* the PIN lives on the ticket: save it now, in case this phone or browser is lost before the reveal */}
+      {ticket && (
+        <div className="flex flex-col gap-2 text-center">
+          <p className="text-sm font-bold text-[#d9c2ff]">{t.ticket.saveHint}</p>
+          <SaveTicketButton team={null} name={ticket.name} room={ticket.room} pin={ticket.pin} />
+        </div>
+      )}
     </DarkScreen>
   );
 }
