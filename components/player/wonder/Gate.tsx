@@ -1,6 +1,5 @@
 "use client";
-import type { CSSProperties, ReactNode } from "react";
-import { motion } from "framer-motion";
+import type { ReactNode } from "react";
 import { teamName } from "@/lib/i18n/player";
 import { useT } from "@/lib/i18n/useLang";
 import type { Team } from "@/lib/types";
@@ -44,56 +43,7 @@ export function DarkScreen({ children }: { children: ReactNode }) {
   );
 }
 
-/** The dimension door: a swirling oval whose colours keep changing. */
-export function Portal({ className = "", style }: { className?: string; style?: CSSProperties }) {
-  return (
-    <div className={`relative aspect-[0.66] ${className}`} style={style}>
-      <style>{`@keyframes portal-spin { to { transform: rotate(360deg) } }
-        @keyframes portal-hue { to { filter: hue-rotate(360deg) saturate(1.3) } }
-        @keyframes portal-pulse { 0%,100% { transform: scale(1) } 50% { transform: scale(1.04) } }`}</style>
-      <div className="absolute inset-0" style={{ animation: "portal-hue 9s linear infinite, portal-pulse 3.2s ease-in-out infinite" }}>
-        {/* glow */}
-        <div className="absolute -inset-6 rounded-[50%] opacity-80 blur-2xl" style={{ background: "conic-gradient(from 0deg, #ff5fd2, #7a5cff, #3de0ff, #7dff9b, #ffd84a, #ff5fd2)" }} />
-        {/* rim + swirl */}
-        <div className="absolute inset-0 overflow-hidden rounded-[50%] border-4 border-white/70 shadow-[inset_0_0_40px_#000a]">
-          <div
-            className="absolute -inset-1/2"
-            style={{
-              background:
-                "conic-gradient(from 0deg, #ff5fd2, #7a5cff, #3de0ff, #7dff9b, #ffd84a, #ff8a3d, #ff5fd2)",
-              animation: "portal-spin 6s linear infinite",
-            }}
-          />
-          <div
-            className="absolute -inset-1/2 mix-blend-overlay"
-            style={{
-              background: "repeating-conic-gradient(from 0deg, #0000 0deg 12deg, #ffffff55 14deg 18deg, #0000 20deg 30deg)",
-              animation: "portal-spin 3.5s linear infinite reverse",
-            }}
-          />
-          {/* the dark centre it pulls you into */}
-          <div className="absolute inset-0" style={{ background: "radial-gradient(closest-side, #12061f 0%, #12061fcc 30%, #0000 72%)" }} />
-          <div className="absolute inset-0" style={{ background: "radial-gradient(closest-side, #fff8 0%, #0000 18%)", animation: "portal-pulse 1.6s ease-in-out infinite" }} />
-        </div>
-      </div>
-      {/* sparks being drawn in */}
-      {Array.from({ length: 10 }, (_, i) => (
-        <motion.span
-          key={i}
-          className="absolute left-1/2 top-1/2 h-1.5 w-1.5 rounded-full bg-white"
-          initial={false}
-          animate={{
-            x: [Math.cos(i * 0.63) * 170, 0],
-            y: [Math.sin(i * 0.63) * 210, 0],
-            opacity: [0, 1, 0],
-            scale: [1.4, 0.3],
-          }}
-          transition={{ duration: 2.4, repeat: Infinity, delay: i * 0.24, ease: "easeIn" }}
-        />
-      ))}
-    </div>
-  );
-}
+export { Portal } from "./Portal";
 
 /** Theme-park pass for the player's team. */
 export function Ticket({ team, name, room }: { team: Team; name: string; room: string }) {
