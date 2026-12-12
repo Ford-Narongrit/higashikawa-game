@@ -1,8 +1,8 @@
 export type Room = "A" | "B" | "C" | "D" | "E" | "F";
 export const ROOMS: Room[] = ["A", "B", "C", "D", "E", "F"];
 
-export type ScreenView = "join" | "teams" | "rules1" | "game1" | "rules2" | "game2" | "leaderboard" | "tree" | "credits" | "finale" | "video" | "board";
-export const SCREEN_VIEWS: ScreenView[] = ["join", "teams", "rules1", "game1", "rules2", "game2", "leaderboard", "tree", "credits", "finale", "video", "board"];
+export type ScreenView = "join" | "howto" | "teams" | "rules1" | "game1" | "rules2" | "game2" | "leaderboard" | "tree" | "credits" | "finale" | "video" | "board";
+export const SCREEN_VIEWS: ScreenView[] = ["join", "howto", "teams", "rules1", "game1", "rules2", "game2", "leaderboard", "tree", "credits", "finale", "video", "board"];
 /** Views offered in the /admin menu ("tree" still works but is no longer used at the event). */
 export const MENU_VIEWS: ScreenView[] = SCREEN_VIEWS.filter((v) => v !== "tree" && v !== "video");
 

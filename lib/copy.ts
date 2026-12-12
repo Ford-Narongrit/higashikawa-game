@@ -27,6 +27,23 @@ export const copy = {
     },
   },
 
+  // ---- จอเวที: สอนใช้แอป (screen_view = howto, Ford กด ◀ ▶ ใน /admin เหมือนหน้ากติกา) ----
+  // ภาพของแต่ละขั้นอยู่ที่ components/screen/howto/HowtoScenes.tsx (เพิ่ม/ลบขั้นต้องแก้ให้ตรงกัน)
+  howto: {
+    title: "アプリの つかいかた",
+    steps: [
+      { main: "スマホの カメラで QR を よみとる", sub: "ステージの QR を カメラで みてね" },
+      { main: "なまえと クラスを いれて「さんか する」", sub: "ことばは みぎうえの ボタンで かえられるよ" },
+      { main: "とびらが ひらくまで まってね", sub: "チームが きまると とびらに はいれます" },
+      { main: "チケットを スマホに ほぞん！", sub: "PIN が かいてあるよ。もどる ときに つかいます" },
+      { main: "ほんを ひらくと チームと スコア", sub: "チケットも ほんに はさまっているよ" },
+      { main: "フォトブースで とって かざろう", sub: "スタンプ・もじ・エフェクト。セブン-イレブンで プリントも できるよ" },
+      { main: "しゃしんを うえに スワイプして ボードへ", sub: "ひとり 2まいまで、チームの スコアに なるよ" },
+      { main: "プレゼントの はこを みつけたら QR を よみとる", sub: "なにが でるかな？ ＋10〜＋100（−30 も あるかも…）" },
+      { main: "とじても だいじょうぶ", sub: "もう いちど ひらけば もどれるよ。べつの スマホなら「もどる」と PIN" },
+    ],
+  },
+
   // ---- จอเวที: อธิบายกติกาเกม (Ford กด ◀ ▶ ใน /admin) ----
   // แต่ละขั้น: main = ประโยคหลัก (ตัวใหญ่), sub = ประโยครอง · ภาพเคลื่อนไหวอยู่ที่ components/screen/rules/
   // ถ้าเพิ่ม/ลบขั้น ต้องแก้ฉากใน components/screen/rules/ ให้ตรงกันด้วย
@@ -93,6 +110,7 @@ export const copy = {
   book: {
     name: "ひがしかわ ものがたり",
     join: { chapter: "プロローグ", title: "ものがたりの はじまり", narration: "むかしむかし、ひがしかわに トランプの くにが ありました…" },
+    howto: { chapter: "じゅんび", title: "アプリの つかいかた", narration: "ふしぎの くにの あるきかたを おしえるね" },
     teams: { chapter: "だい1しょう", title: "4つの くに", narration: "みんなは ♠ ♥ ♦ ♣ の 4つの くにに わかれました。" },
     game1: { chapter: "だい2しょう", title: "{椅子|いす}とりゲーム", narration: "トランプの へいたいたちが、おんがくに あわせて あるきだしました…" },
     game2: { chapter: "だい3しょう", title: "ジェスチャー{天才|てんさい}！", narration: "こんどは ことばを つかえない くにの おはなし…" },
@@ -144,6 +162,7 @@ const adminTh = {
   screenView: "จอเวที",
   views: {
     join: "QR เข้าร่วม",
+    howto: "สอนใช้แอป",
     teams: "ทีม",
     rules1: "กติกา: เก้าอี้ดนตรี",
     game1: "เกม 1: ภาพเต้น/หยุด",
@@ -154,7 +173,7 @@ const adminTh = {
     credits: "เครดิตตอนจบ",
     finale: "หน้าสุดท้ายเครดิต",
     video: "วิดีโอ",
-    board: "กระดานข้อความ",
+    board: "Memory board (รูป)",
   },
   rulesStep: (n: number, total: number) => `ขั้นที่ ${n}/${total} (กดเลือกขั้นได้)`,
   prev: "◀ ก่อนหน้า",
@@ -319,6 +338,7 @@ const adminEn: AdminCopy = {
   screenView: "Stage screen",
   views: {
     join: "Join QR",
+    howto: "How to use the app",
     teams: "Teams",
     rules1: "Rules: musical chairs",
     game1: "Game 1: dance/stop",
@@ -329,7 +349,7 @@ const adminEn: AdminCopy = {
     credits: "End credits",
     finale: "Credits: final page",
     video: "Video",
-    board: "Message board",
+    board: "Memory board (photos)",
   },
   rulesStep: (n: number, total: number) => `Step ${n}/${total} (click a step to jump)`,
   prev: "◀ Back",
@@ -492,6 +512,7 @@ const adminJa: AdminCopy = {
   screenView: "ステージ画面",
   views: {
     join: "参加QR",
+    howto: "アプリの使い方",
     teams: "チーム",
     rules1: "ルール: 椅子取り",
     game1: "ゲーム1: ダンス/ストップ",
@@ -502,7 +523,7 @@ const adminJa: AdminCopy = {
     credits: "エンドロール",
     finale: "エンドロール最後",
     video: "動画",
-    board: "メッセージボード",
+    board: "思い出ボード",
   },
   rulesStep: (n: number, total: number) => `ステップ ${n}/${total}（クリックで移動）`,
   prev: "◀ 前へ",

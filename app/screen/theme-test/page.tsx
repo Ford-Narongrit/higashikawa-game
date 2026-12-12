@@ -5,7 +5,7 @@ import type { GameState, Room, ScreenPlayer } from "@/lib/types";
 
 /**
  * Preview the themed stage views with sample data (no game_state changes):
- * /screen/theme-test?view=join|teams|cards|rules1|rules2|game1|game1stop|game2&step=0 · ← → turn rule pages · Space = music on/off (game1)
+ * /screen/theme-test?view=join|howto|teams|cards|rules1|rules2|game1|game1stop|game2&step=0 · ← → turn rule pages · Space = music on/off (game1)
  */
 const NAMES = ["Lan", "Tuan", "Sari", "Jun", "Mai", "Ken", "Aisha", "Minh", "Yuki", "Rina", "Bao", "Ana", "Leo", "Nadia", "Hoa", "Kai"];
 const players: ScreenPlayer[] = Array.from({ length: 84 }, (_, i) => ({

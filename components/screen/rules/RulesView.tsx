@@ -4,11 +4,13 @@ import { Furi } from "@/components/Furi";
 import { copy } from "@/lib/copy";
 import { CHAIR_SCENES } from "./ChairScenes";
 import { GESTURE_SCENES } from "./GestureScenes";
+import { HOWTO_SCENES } from "../howto/HowtoScenes";
 import { BOOK_INK, hand, HOT, INDIGO, NOTE } from "../book/Book";
 
 const GAMES = {
   rules1: { text: copy.rules.game1, scenes: CHAIR_SCENES, accent: HOT },
   rules2: { text: copy.rules.game2, scenes: GESTURE_SCENES, accent: HOT },
+  howto: { text: copy.howto, scenes: HOWTO_SCENES, accent: HOT },
 } as const;
 
 export type RulesGame = keyof typeof GAMES;

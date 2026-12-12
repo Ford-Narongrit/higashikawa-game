@@ -105,7 +105,7 @@ export function AdminApp() {
                   key={v}
                   onClick={() =>
                     patchState(
-                      v.startsWith("rules") || v === "credits" || v === "finale"
+                      v.startsWith("rules") || v === "howto" || v === "credits" || v === "finale"
                         ? { screen_view: v, rules_step: 0 }
                         : v === "game2" && (state.game_round ?? 1) > 2 // game 2 has only rounds 1–2
                           ? { screen_view: v, game_round: 1 }
@@ -118,7 +118,7 @@ export function AdminApp() {
                 </button>
               ))}
             </div>
-            {(state.screen_view === "rules1" || state.screen_view === "rules2") && (
+            {(state.screen_view === "rules1" || state.screen_view === "rules2" || state.screen_view === "howto") && (
               <RulesControl
                 game={state.screen_view}
                 step={state.rules_step ?? 0}
@@ -189,12 +189,12 @@ function RulesControl({
   step,
   onStep,
 }: {
-  game: "rules1" | "rules2";
+  game: "rules1" | "rules2" | "howto";
   step: number;
   onStep: (n: number) => void;
 }) {
   const t = useAdminCopy();
-  const steps = (game === "rules1" ? copy.rules.game1 : copy.rules.game2).steps;
+  const steps = (game === "rules1" ? copy.rules.game1 : game === "rules2" ? copy.rules.game2 : copy.howto).steps;
   const i = Math.min(step, steps.length - 1);
   return (
     <div className="mt-3 rounded-lg border border-orange-500/60 p-3">

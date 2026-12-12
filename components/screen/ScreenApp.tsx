@@ -135,7 +135,7 @@ function SoundToggle() {
 export function StoryBook({ state, players, musicPlaying }: { state: GameState; players: ScreenPlayer[]; musicPlaying: boolean }) {
   const view = state.screen_view;
   const step = state.rules_step ?? 0;
-  const isRules = view === "rules1" || view === "rules2";
+  const isRules = view === "rules1" || view === "rules2" || view === "howto";
   const spec = BOOK_PAGES[view];
   return (
     <PageTurner pageKey={isRules ? `${view}-${step}` : view}>

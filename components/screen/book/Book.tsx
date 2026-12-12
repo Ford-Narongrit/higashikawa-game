@@ -25,6 +25,7 @@ export type BookPageSpec = { chapter: Chapter; paper: string; blob: string; blob
 export const BOOK_PAGES: Record<string, BookPageSpec> = {
   // deep versions of the pop palette so the text and the demo stand out (Ford: the light pages were too bright)
   join: { chapter: copy.book.join, paper: "#2b2470", blob: "#3a3192", blob2: "#4c41b8" },
+  howto: { chapter: copy.book.howto, paper: "#3a1f5c", blob: "#4b2a78", blob2: "#6a3aa6" },
   teams: { chapter: copy.book.teams, paper: "#4f1240", blob: "#6a1a57", blob2: "#8f2176" },
   rules1: { chapter: copy.book.game1, paper: "#0c4a52", blob: "#115e68", blob2: "#167d89" },
   game1: { chapter: copy.book.game1, paper: "#0c4a52", blob: "#115e68", blob2: "#167d89" },
