@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "reac
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { Furi } from "@/components/Furi";
+import { SentPhotos } from "@/components/player/SentPhotos";
 import { BigButton, ErrorText, Screen } from "@/components/player/ui";
 import { CAPTION_MAX, captionLength, cleanCaption } from "@/lib/caption";
 import { copy } from "@/lib/copy";
@@ -76,6 +77,7 @@ export function BoothApp({ preview = false }: { preview?: boolean } = {}) {
   if (phase === "layout") {
     return (
       <LayoutPicker
+        sent={status.token ? <SentPhotos token={status.token} sendOpen={status.photoOpen} /> : null}
         onPick={(l) => {
           setLayout(l);
           setPhase("camera");
@@ -213,7 +215,7 @@ function useBoothStatus(): Status {
 // ---------------------------------------------------------------------------
 // 1. Frame
 // ---------------------------------------------------------------------------
-function LayoutPicker({ onPick }: { onPick: (l: LayoutKey) => void }) {
+function LayoutPicker({ onPick, sent }: { onPick: (l: LayoutKey) => void; sent: React.ReactNode }) {
   return (
     <Shell>
       <p className="text-center text-xl font-bold">{T.layoutTitle}</p>
@@ -230,6 +232,7 @@ function LayoutPicker({ onPick }: { onPick: (l: LayoutKey) => void }) {
           </button>
         ))}
       </div>
+      {sent}
     </Shell>
   );
 }

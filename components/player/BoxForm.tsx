@@ -13,7 +13,8 @@ const ERRORS: Record<number, string> = {
   410: copy.box.used,
 };
 
-export function BoxPanel({
+/** Code input + open button (the box page of the home book). */
+export function BoxForm({
   token,
   open,
   team,
@@ -57,8 +58,7 @@ export function BoxPanel({
   }
 
   return (
-    <section className="rounded-3xl bg-black/35 p-4 backdrop-blur">
-      <h2 className="mb-3 text-center text-lg font-bold text-white">🎁 {copy.box.title}</h2>
+    <div>
       {open ? (
         <form onSubmit={redeem} className="flex flex-col gap-3">
           <input
@@ -81,19 +81,19 @@ export function BoxPanel({
             className={`${inputClass} text-center font-mono text-3xl tracking-[0.3em]`}
           />
           <ErrorText text={error} />
-          <BigButton type="submit" disabled={busy || code.length !== 6}>
+          <BigButton type="submit" disabled={busy || code.length !== 6} className="bg-[#2a1840]! text-white!">
             {copy.box.open}
           </BigButton>
-          <p className="text-center text-sm text-white/80">{copy.box.scanHint}</p>
+          <p className="text-center text-sm opacity-75">{copy.box.scanHint}</p>
         </form>
       ) : (
-        <p className="text-center text-white/80">{copy.box.notYet}</p>
+        <p className="py-6 text-center text-lg font-bold opacity-80">{copy.box.notYet}</p>
       )}
 
       <AnimatePresence>
         {won !== null && <BoxReveal points={won} team={team} onClose={() => setWon(null)} />}
       </AnimatePresence>
-    </section>
+    </div>
   );
 }
 
