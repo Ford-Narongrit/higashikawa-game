@@ -90,10 +90,16 @@ export function Portal({ className = "", style }: { className?: string; style?: 
       <style>{`@keyframes portal-hue { to { filter: hue-rotate(360deg) } }
         @keyframes portal-breathe { 0%,100% { transform: scale(1) } 50% { transform: scale(1.035) } }
         @keyframes portal-twinkle { 0%,100% { opacity: .15 } 50% { opacity: 1 } }`}</style>
-      {/* glow */}
+      {/* glow: soft edge from a mask, not filter: blur() — the hue animation also sets `filter`, and Safari then
+          dropped the blur, leaving a hard-edged oval behind the door */}
       <div
-        className="absolute -inset-5 rounded-[50%] opacity-70 blur-2xl"
-        style={{ background: "conic-gradient(#ff4fb8, #8f5cff, #3de0ff, #9dff5c, #ffd84a, #ff4fb8)", animation: "portal-hue 14s linear infinite" }}
+        className="pointer-events-none absolute -inset-10 opacity-75"
+        style={{
+          background: "conic-gradient(#ff4fb8, #8f5cff, #3de0ff, #9dff5c, #ffd84a, #ff4fb8)",
+          WebkitMaskImage: "radial-gradient(closest-side, #000 35%, transparent 100%)",
+          maskImage: "radial-gradient(closest-side, #000 35%, transparent 100%)",
+          animation: "portal-hue 14s linear infinite",
+        }}
       />
       <svg
         viewBox={`0 0 ${W} ${H}`}
