@@ -28,7 +28,7 @@ export default function PlayerTest() {
 
 function Preview({ q, onHome }: { q: { view: string; team: number }; onHome: () => void }) {
   const team = teamById(q.team)!;
-  if (q.view === "wait") return <Waiting count={57} boxLater={false} />;
+  if (q.view === "wait") return <Waiting boxLater={false} />;
   if (q.view === "ticket") return <EnterAndTicket team={team} name="Ford" room="C" onEnter={onHome} />;
   const me = {
     player: { id: "test", name: "Ford", room: "C", team_id: team.id },

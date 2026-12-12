@@ -59,7 +59,6 @@ const ja = {
   },
   wait: {
     title: "とびらが ひらくのを まってね",
-    count: (n: number) => `いま ${n}人`,
     boxLater: "チームが きまったら プレゼントを あけられます",
   },
   ticket: {
@@ -203,7 +202,6 @@ const en: Dict = {
   },
   wait: {
     title: "Wait for the door to open…",
-    count: (n: number) => `${n} people are here`,
     boxLater: "You can open gift boxes after the teams are decided",
   },
   ticket: { hello: "Welcome!", yourTeam: "Your team", enter: "Enter →" },
@@ -341,7 +339,6 @@ const vi: Dict = {
   },
   wait: {
     title: "Hãy đợi cánh cửa mở…",
-    count: (n: number) => `Đã có ${n} người`,
     boxLater: "Bạn có thể mở hộp quà sau khi chia đội",
   },
   ticket: { hello: "Chào mừng!", yourTeam: "Đội của bạn", enter: "Vào →" },
@@ -461,7 +458,7 @@ const zh: Dict = {
     locked: "请稍等一下再试",
   },
   pin: { title: "你的 PIN", screenshot: "请截屏保存！", why: "返回时需要这个 PIN。", ok: "好的，已截屏" },
-  wait: { title: "请等待大门打开…", count: (n: number) => `现在 ${n} 人`, boxLater: "分好队以后就可以打开礼物盒" },
+  wait: { title: "请等待大门打开…", boxLater: "分好队以后就可以打开礼物盒" },
   ticket: { hello: "欢迎！", yourTeam: "你的队伍", enter: "进入 →" },
   home: {
     hello: (name: string) => name,
@@ -578,7 +575,7 @@ const ko: Dict = {
     locked: "잠시 기다린 뒤 다시 해 주세요",
   },
   pin: { title: "나의 PIN", screenshot: "화면을 캡처해 두세요!", why: "돌아올 때 이 PIN이 필요해요.", ok: "OK, 캡처했어요" },
-  wait: { title: "문이 열릴 때까지 기다려 주세요…", count: (n: number) => `지금 ${n}명`, boxLater: "팀이 정해지면 선물 상자를 열 수 있어요" },
+  wait: { title: "문이 열릴 때까지 기다려 주세요…", boxLater: "팀이 정해지면 선물 상자를 열 수 있어요" },
   ticket: { hello: "환영해요!", yourTeam: "나의 팀", enter: "들어가기 →" },
   home: {
     hello: (name: string) => `${name} 님`,
@@ -695,7 +692,7 @@ const th: Dict = {
     locked: "รอสักครู่แล้วลองใหม่นะ",
   },
   pin: { title: "PIN ของคุณ", screenshot: "แคปหน้าจอนี้เก็บไว้!", why: "ต้องใช้ PIN นี้ตอนกลับเข้า", ok: "โอเค แคปแล้ว" },
-  wait: { title: "รอประตูเปิดนะ…", count: (n: number) => `ตอนนี้ ${n} คน`, boxLater: "เปิดกล่องของขวัญได้หลังแบ่งทีมแล้ว" },
+  wait: { title: "รอประตูเปิดนะ…", boxLater: "เปิดกล่องของขวัญได้หลังแบ่งทีมแล้ว" },
   ticket: { hello: "ยินดีต้อนรับ!", yourTeam: "ทีมของคุณ", enter: "เข้างาน →" },
   home: {
     hello: (name: string) => name,

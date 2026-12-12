@@ -249,7 +249,7 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
 
   // view === "home"
   const team = teamById(me!.player.team_id);
-  if (!team) return <Waiting count={me!.playerCount} boxLater={!!initialBoxCode} />;
+  if (!team) return <Waiting boxLater={!!initialBoxCode} />;
   if (ticketSeen === null) return null;
   if (!ticketSeen) {
     return (
@@ -316,18 +316,15 @@ function GateButton({
   return <button {...props} className={`min-h-16 w-full rounded-2xl px-5 py-2.5 text-xl font-black transition active:scale-[0.98] disabled:opacity-50 ${look} ${className}`} />;
 }
 
-/** Before the teams are revealed: the dimension door, with how many people are already here. */
-export function Waiting({ count, boxLater }: { count: number; boxLater: boolean }) {
+/** Before the teams are revealed: the dimension door. */
+export function Waiting({ boxLater }: { boxLater: boolean }) {
   const t = useT();
   return (
     <DarkScreen>
       <div className="flex flex-1 flex-col items-center justify-center gap-8 text-center">
         <p className="text-2xl font-black text-[#f5c542]">{t.wait.title}</p>
         <Portal className="w-[62%] max-w-[16rem]" />
-        <div>
-          <p className="text-3xl font-black">{t.wait.count(count)}</p>
-          <LoadingDots />
-        </div>
+        <LoadingDots />
         {boxLater && <p className="rounded-xl bg-white/10 px-4 py-3">{t.wait.boxLater}</p>}
       </div>
     </DarkScreen>
