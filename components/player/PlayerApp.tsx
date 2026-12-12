@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { teamById } from "@/lib/teams";
-import { clearToken, loadToken, postJson, saveToken } from "@/lib/token";
+import { clearToken, loadPin, loadToken, postJson, savePin, saveToken } from "@/lib/token";
 import { ROOMS, type MeResponse, type Room, type Team } from "@/lib/types";
 import { useLiveRefresh } from "@/lib/useLiveRefresh";
 import { Furi } from "@/components/Furi";
@@ -11,7 +11,7 @@ import { useT } from "@/lib/i18n/useLang";
 import { ErrorText } from "./ui";
 import { Cheshire } from "./wonder/Cheshire";
 import { LangSwitcher } from "./LangSwitcher";
-import { DarkScreen, Portal, Ticket } from "./wonder/Gate";
+import { DarkScreen, Portal, SaveTicketButton, Ticket } from "./wonder/Gate";
 import { HomeBook } from "./wonder/HomeBook";
 
 const ticketKey = (playerId: string) => `hg_ticket_${playerId}`;
@@ -27,6 +27,8 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
   const [room, setRoom] = useState<Room | null>(null);
   const [pinInput, setPinInput] = useState("");
   const [shownPin, setShownPin] = useState("");
+  // remembered on this phone so the ticket can show it (the server only has a hash)
+  const [pin, setPin] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // the team pass is shown once per player on this phone, right after the door opens
@@ -41,6 +43,7 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
     const saved = loadToken();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount
     setToken(saved);
+    setPin(loadPin());
     setView(saved ? "home" : "join");
   }, []);
 
@@ -87,6 +90,8 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
     if (status === 409) return setView("conflict");
     if (status === 200 && data.token && data.pin) {
       signIn(data.token);
+      savePin(data.pin);
+      setPin(data.pin);
       setShownPin(data.pin);
       return setView("pin");
     }
@@ -102,6 +107,8 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
     setBusy(false);
     if (status === 200 && data.token) {
       signIn(data.token);
+      savePin(pinInput);
+      setPin(pinInput);
       setPinInput("");
       return setView("home");
     }
@@ -234,15 +241,18 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
     return (
       <DarkScreen>
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          <p className="text-2xl font-black text-[#f5c542]">{t.pin.title}</p>
+          <p className="mt-6 text-2xl font-black text-[#f5c542]">{t.pin.title}</p>
           <Cheshire pin={shownPin} className="w-full max-w-[22rem]" />
           <p className="text-xl font-bold">
             {name}（{room}）
           </p>
-          <p className="rounded-2xl bg-[#f5c542] px-4 py-3 text-xl font-black text-[#2a1840]">{t.pin.screenshot}</p>
+          <p className="text-lg font-bold text-[#f5c542]">{t.ticket.saveHint}</p>
           <p className="text-base text-[#d9c2ff]">{t.pin.why}</p>
         </div>
-        <GateButton onClick={() => go("home")}>{t.pin.ok}</GateButton>
+        <SaveTicketButton team={teamById(me?.player.team_id ?? null) ?? null} name={name} room={room ?? ""} pin={shownPin} />
+        <GateButton variant="dim" onClick={() => go("home")}>
+          {t.pin.ok}
+        </GateButton>
       </DarkScreen>
     );
   }
@@ -257,6 +267,7 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
         team={team}
         name={me!.player.name}
         room={me!.player.room}
+        pin={pin}
         onEnter={() => {
           localStorage.setItem(ticketKey(me!.player.id), "1");
           setTicketSeen(true);
@@ -264,7 +275,7 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
       />
     );
   }
-  return <HomeBook me={me!} team={team} token={token!} initialBoxCode={initialBoxCode} />;
+  return <HomeBook me={me!} team={team} token={token!} pin={pin} initialBoxCode={initialBoxCode} />;
   }
 }
 
@@ -347,7 +358,7 @@ function LoadingDots() {
 }
 
 /** The door opens: fly into the portal, then the team pass (shown once per player on this phone). */
-export function EnterAndTicket({ team, name, room, onEnter }: { team: Team; name: string; room: string; onEnter: () => void }) {
+export function EnterAndTicket({ team, name, room, pin, onEnter }: { team: Team; name: string; room: string; pin: string | null; onEnter: () => void }) {
   const t = useT();
   const [stage, setStage] = useState<"portal" | "ticket">("portal");
   return (
@@ -385,12 +396,15 @@ export function EnterAndTicket({ team, name, room, onEnter }: { team: Team; name
               animate={{ rotateY: 0, y: 0, scale: 1 }}
               transition={{ type: "spring", stiffness: 90, damping: 12, delay: 0.2 }}
             >
-              <Ticket team={team} name={name} room={room} />
+              <Ticket team={team} name={name} room={room} pin={pin} />
             </motion.div>
             <p className="text-lg font-bold">
               {t.ticket.yourTeam}： {team.symbol} {teamName(t, team)}
             </p>
-            <GateButton onClick={onEnter}>{t.ticket.enter}</GateButton>
+            <SaveTicketButton team={team} name={name} room={room} pin={pin} />
+            <GateButton variant="dim" onClick={onEnter}>
+              {t.ticket.enter}
+            </GateButton>
           </motion.div>
         )}
       </AnimatePresence>

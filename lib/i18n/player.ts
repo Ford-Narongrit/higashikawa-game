@@ -53,15 +53,14 @@ const ja = {
   },
   pin: {
     title: "あなたの PIN",
-    screenshot: "この がめんを スクショ してね！",
     why: "もどる とき、この PIN を つかいます。",
-    ok: "OK、スクショ した",
+    ok: "ほぞん した → つぎへ",
   },
   wait: {
     title: "とびらが ひらくのを まってね",
     boxLater: "チームが きまったら プレゼントを あけられます",
   },
-  ticket: {
+  ticket: { save: "チケットを ほぞん", saveHint: "PIN が のった チケットを スマホに ほぞん してね！", secret: "チームは まだ ひみつ", noPin: "この スマホには PIN が ありません", view: "チケット",
     hello: "ようこそ！",
     yourTeam: "あなたの チーム",
     enter: "はいる →",
@@ -108,6 +107,8 @@ const ja = {
   },
   booth: {
     title: "フォトブース",
+    printing: "プリントちゅう…",
+    swipe: "しゃしんを うえに スワイプして おくる",
     closed: "いまは つかえません",
     layoutTitle: "どの フレームに する？",
     layouts: {
@@ -196,15 +197,14 @@ const en: Dict = {
   },
   pin: {
     title: "Your PIN",
-    screenshot: "Take a screenshot!",
     why: "You need this PIN to come back.",
-    ok: "OK, I took a screenshot",
+    ok: "Saved → Next",
   },
   wait: {
     title: "Wait for the door to open…",
     boxLater: "You can open gift boxes after the teams are decided",
   },
-  ticket: { hello: "Welcome!", yourTeam: "Your team", enter: "Enter →" },
+  ticket: { save: "Save ticket", saveHint: "Save this ticket with your PIN to your phone!", secret: "Team: still a secret", noPin: "No PIN saved on this phone", view: "Ticket", hello: "Welcome!", yourTeam: "Your team", enter: "Enter →" },
   home: {
     hello: (name: string) => name,
     coverHint: "Tap to open",
@@ -247,6 +247,8 @@ const en: Dict = {
   },
   booth: {
     title: "Photo Booth",
+    printing: "Printing…",
+    swipe: "Swipe the photo up to send",
     closed: "Not open right now",
     layoutTitle: "Choose a frame",
     layouts: {
@@ -333,15 +335,14 @@ const vi: Dict = {
   },
   pin: {
     title: "PIN của bạn",
-    screenshot: "Hãy chụp màn hình!",
     why: "Bạn cần PIN này để quay lại.",
-    ok: "OK, tôi đã chụp",
+    ok: "Đã lưu → Tiếp",
   },
   wait: {
     title: "Hãy đợi cánh cửa mở…",
     boxLater: "Bạn có thể mở hộp quà sau khi chia đội",
   },
-  ticket: { hello: "Chào mừng!", yourTeam: "Đội của bạn", enter: "Vào →" },
+  ticket: { save: "Lưu vé", saveHint: "Hãy lưu vé có PIN này vào điện thoại!", secret: "Đội: vẫn còn bí mật", noPin: "Điện thoại này chưa lưu PIN", view: "Vé", hello: "Chào mừng!", yourTeam: "Đội của bạn", enter: "Vào →" },
   home: {
     hello: (name: string) => name,
     coverHint: "Chạm để mở",
@@ -384,6 +385,8 @@ const vi: Dict = {
   },
   booth: {
     title: "Chụp ảnh",
+    printing: "Đang in…",
+    swipe: "Vuốt ảnh lên để gửi",
     closed: "Hiện chưa mở",
     layoutTitle: "Chọn khung ảnh",
     layouts: {
@@ -457,9 +460,9 @@ const zh: Dict = {
     notFound: "找不到这个名字",
     locked: "请稍等一下再试",
   },
-  pin: { title: "你的 PIN", screenshot: "请截屏保存！", why: "返回时需要这个 PIN。", ok: "好的，已截屏" },
+  pin: { title: "你的 PIN", why: "返回时需要这个 PIN。", ok: "已保存 → 下一步" },
   wait: { title: "请等待大门打开…", boxLater: "分好队以后就可以打开礼物盒" },
-  ticket: { hello: "欢迎！", yourTeam: "你的队伍", enter: "进入 →" },
+  ticket: { save: "保存门票", saveHint: "请把带有 PIN 的门票保存到手机！", secret: "队伍：还是秘密", noPin: "这部手机没有保存 PIN", view: "门票", hello: "欢迎！", yourTeam: "你的队伍", enter: "进入 →" },
   home: {
     hello: (name: string) => name,
     coverHint: "点击打开",
@@ -501,6 +504,8 @@ const zh: Dict = {
   },
   booth: {
     title: "拍照亭",
+    printing: "打印中…",
+    swipe: "把照片向上滑动发送",
     closed: "现在不能使用",
     layoutTitle: "选择相框",
     layouts: {
@@ -574,9 +579,9 @@ const ko: Dict = {
     notFound: "그 이름을 찾을 수 없어요",
     locked: "잠시 기다린 뒤 다시 해 주세요",
   },
-  pin: { title: "나의 PIN", screenshot: "화면을 캡처해 두세요!", why: "돌아올 때 이 PIN이 필요해요.", ok: "OK, 캡처했어요" },
+  pin: { title: "나의 PIN", why: "돌아올 때 이 PIN이 필요해요.", ok: "저장했어요 → 다음" },
   wait: { title: "문이 열릴 때까지 기다려 주세요…", boxLater: "팀이 정해지면 선물 상자를 열 수 있어요" },
-  ticket: { hello: "환영해요!", yourTeam: "나의 팀", enter: "들어가기 →" },
+  ticket: { save: "티켓 저장", saveHint: "PIN이 적힌 티켓을 휴대폰에 저장하세요!", secret: "팀: 아직 비밀", noPin: "이 휴대폰에는 PIN이 없어요", view: "티켓", hello: "환영해요!", yourTeam: "나의 팀", enter: "들어가기 →" },
   home: {
     hello: (name: string) => `${name} 님`,
     coverHint: "눌러서 열기",
@@ -618,6 +623,8 @@ const ko: Dict = {
   },
   booth: {
     title: "포토 부스",
+    printing: "인쇄 중…",
+    swipe: "사진을 위로 밀어서 보내기",
     closed: "지금은 사용할 수 없어요",
     layoutTitle: "프레임을 골라 주세요",
     layouts: {
@@ -691,9 +698,9 @@ const th: Dict = {
     notFound: "ไม่พบชื่อนี้",
     locked: "รอสักครู่แล้วลองใหม่นะ",
   },
-  pin: { title: "PIN ของคุณ", screenshot: "แคปหน้าจอนี้เก็บไว้!", why: "ต้องใช้ PIN นี้ตอนกลับเข้า", ok: "โอเค แคปแล้ว" },
+  pin: { title: "PIN ของคุณ", why: "ต้องใช้ PIN นี้ตอนกลับเข้า", ok: "บันทึกแล้ว → ต่อไป" },
   wait: { title: "รอประตูเปิดนะ…", boxLater: "เปิดกล่องของขวัญได้หลังแบ่งทีมแล้ว" },
-  ticket: { hello: "ยินดีต้อนรับ!", yourTeam: "ทีมของคุณ", enter: "เข้างาน →" },
+  ticket: { save: "บันทึกตั๋ว", saveHint: "บันทึกตั๋วที่มี PIN นี้ลงมือถือนะ!", secret: "ทีม: ยังเป็นความลับ", noPin: "มือถือเครื่องนี้ไม่มี PIN บันทึกไว้", view: "ตั๋ว", hello: "ยินดีต้อนรับ!", yourTeam: "ทีมของคุณ", enter: "เข้างาน →" },
   home: {
     hello: (name: string) => name,
     coverHint: "แตะเพื่อเปิด",
@@ -735,6 +742,8 @@ const th: Dict = {
   },
   booth: {
     title: "ตู้ถ่ายรูป",
+    printing: "กำลังปริ้น…",
+    swipe: "ปัดรูปขึ้นเพื่อส่ง",
     closed: "ตอนนี้ยังใช้ไม่ได้",
     layoutTitle: "เลือกกรอบรูป",
     layouts: {

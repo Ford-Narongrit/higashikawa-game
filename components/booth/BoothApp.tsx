@@ -1,14 +1,16 @@
 "use client";
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
 import { Furi } from "@/components/Furi";
 import { SentPhotos } from "@/components/player/SentPhotos";
 import { BigButton, ErrorText, Screen } from "@/components/player/ui";
 import { CAPTION_MAX, captionLength, cleanCaption } from "@/lib/caption";
+import type { Dict } from "@/lib/i18n/player";
 import { useT } from "@/lib/i18n/useLang";
+import { saveImage } from "@/lib/saveImage";
 import { LangSwitcher } from "@/components/player/LangSwitcher";
-import { CameraIcon, CheckIcon, PaletteIcon, PencilIcon, RestartIcon, SaveIcon, SparkleIcon, StarIcon, StoreIcon, SwitchCameraIcon, TextIcon } from "@/components/player/icons";
+import { CameraIcon, CheckIcon, PaletteIcon, PencilIcon, PinIcon, RestartIcon, SaveIcon, SparkleIcon, StarIcon, StoreIcon, SwitchCameraIcon, TextIcon } from "@/components/player/icons";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { teamById } from "@/lib/teams";
 import { loadToken } from "@/lib/token";
@@ -773,8 +775,17 @@ function ChipRow<K extends string>({ options, value, onChange }: { options: { ke
 }
 
 // ---------------------------------------------------------------------------
-// 4. Save / send
+// 4. Print → save / send (the message is written on its own page, then the photo is swiped up)
 // ---------------------------------------------------------------------------
+
+/** Stamp-like perforated edge around a print. */
+const STAMP: CSSProperties = {
+  padding: 10,
+  background: "#fffdf8",
+  WebkitMask: "radial-gradient(5px, #0000 98%, #000) round -5px -5px / 14px 14px, conic-gradient(#000 0 0) content-box",
+  mask: "radial-gradient(5px, #0000 98%, #000) round -5px -5px / 14px 14px, conic-gradient(#000 0 0) content-box",
+};
+
 function Result({
   final,
   layout,
@@ -790,83 +801,123 @@ function Result({
 }) {
   const t = useT();
   const T = t.booth;
-  async function save() {
-    // iOS / Android: the share sheet has "Save Image" (画像を保存) → goes straight to the photo library
-    if (navigator.canShare?.({ files: [final.file] })) {
-      try {
-        await navigator.share({ files: [final.file] });
-        return;
-      } catch (e) {
-        if ((e as Error).name === "AbortError") return;
-      }
-    }
-    const a = document.createElement("a");
-    a.href = final.url;
-    a.download = final.file.name;
-    a.click();
+  const [printed, setPrinted] = useState(false);
+  const [stage, setStage] = useState<"print" | "send">("print");
+  const [sent, setSent] = useState(false);
+
+  if (stage === "send") {
+    return (
+      <SendPage
+        final={final}
+        status={status}
+        onBack={() => setStage("print")}
+        onSent={() => setSent(true)}
+      />
+    );
   }
 
+  const blocked = sendBlocked(t, status, sent);
   return (
     <Shell back={false}>
-      <p className="text-center text-2xl font-black">{T.resultTitle}</p>
-      <div className="mx-auto w-full" style={{ maxWidth: `calc(50dvh * ${OUT_W / OUT_H})` }}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- local blob URL; a real <img> so long-press → save works */}
-        <img src={final.url} alt={T.title} className="w-full rounded-md shadow-2xl" />
-      </div>
+      <Printer url={final.url} animate={!printed} onPrinted={() => setPrinted(true)} label={T.printing} />
 
-      <SendToBoard key={final.url} final={final} status={status} />
+      {printed && (
+        <motion.div className="flex flex-col gap-4" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
+          <p className="text-center text-2xl font-black">{T.resultTitle}</p>
+          <BigButton onClick={() => saveImage(final.file, final.url)} className="min-h-16 text-2xl">
+            <span className="flex items-center justify-center gap-2">
+              <SaveIcon size={26} /> {T.save}
+            </span>
+          </BigButton>
+          <p className="-mt-3 text-center text-sm text-white/75">{T.saveHint}</p>
 
-      <BigButton onClick={save} className="min-h-16 text-2xl">
-        <span className="flex items-center justify-center gap-2">
-          <SaveIcon size={26} /> {T.save}
-        </span>
-      </BigButton>
-      <p className="-mt-3 text-center text-sm text-white/75">{T.saveHint}</p>
-
-      <div className="grid grid-cols-2 gap-2">
-        <BigButton variant="secondary" onClick={onEdit} className="text-base">
-          <span className="flex items-center justify-center gap-2">
-            <PencilIcon size={20} /> {T.edit}
-          </span>
-        </BigButton>
-        <BigButton variant="secondary" onClick={onRestart} className="text-base">
-          <span className="flex items-center justify-center gap-2">
-            <RestartIcon size={20} /> {T.retake}
-          </span>
-        </BigButton>
-      </div>
-
-      <section className="rounded-2xl bg-white p-4 text-black">
-        <h2 className="mb-2 flex items-center justify-center gap-2 text-lg font-black">
-          <StoreIcon /> {T.printTitle}
-        </h2>
-        <ol className="flex flex-col gap-2">
-          {[...T.printSteps, ...(layout === "eight" ? [T.printCut] : [])].map((s, i) => (
-            <li key={i} className="flex gap-3 text-base font-bold">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#c8102e] text-white">{i + 1}</span>
-              <span>
-                <Furi text={s} />
+          {sent ? (
+            <p className="flex items-center justify-center gap-2 rounded-xl bg-green-500 px-3 py-3 text-center text-lg font-black">
+              <CheckIcon className="shrink-0" /> {T.sent}
+            </p>
+          ) : blocked ? (
+            <div className="flex flex-col gap-2 rounded-2xl bg-black/35 p-4">{blocked}</div>
+          ) : (
+            <BigButton onClick={() => setStage("send")} className="min-h-16 bg-[#f5c542]! text-2xl">
+              <span className="flex items-center justify-center gap-2">
+                <PinIcon size={24} /> {T.send}
               </span>
-            </li>
-          ))}
-        </ol>
-      </section>
+            </BigButton>
+          )}
+
+          <div className="grid grid-cols-2 gap-2">
+            <BigButton variant="secondary" onClick={onEdit} className="text-base">
+              <span className="flex items-center justify-center gap-2">
+                <PencilIcon size={20} /> {T.edit}
+              </span>
+            </BigButton>
+            <BigButton variant="secondary" onClick={onRestart} className="text-base">
+              <span className="flex items-center justify-center gap-2">
+                <RestartIcon size={20} /> {T.retake}
+              </span>
+            </BigButton>
+          </div>
+
+          <section className="rounded-2xl bg-white p-4 text-black">
+            <h2 className="mb-2 flex items-center justify-center gap-2 text-lg font-black">
+              <StoreIcon /> {T.printTitle}
+            </h2>
+            <ol className="flex flex-col gap-2">
+              {[...T.printSteps, ...(layout === "eight" ? [T.printCut] : [])].map((s, i) => (
+                <li key={i} className="flex gap-3 text-base font-bold">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#c8102e] text-white">{i + 1}</span>
+                  <span>
+                    <Furi text={s} />
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </motion.div>
+      )}
     </Shell>
   );
 }
 
-/** Sends this picture (with an optional caption) to the review queue → the memory board. */
-function SendToBoard({ final, status }: { final: Final; status: Status }) {
-  const t = useT();
-  const T = t.booth;
-  const [caption, setCaption] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
-  const [error, setError] = useState<string | null>(null);
-  const len = captionLength(caption);
+/** A little photo printer: the print slides out of the slot, a bit at a time. */
+function Printer({ url, animate, onPrinted, label }: { url: string; animate: boolean; onPrinted: () => void; label: string }) {
+  return (
+    <div className="mx-auto w-full" style={{ maxWidth: `calc(48dvh * ${OUT_W / OUT_H} + 3rem)` }}>
+      {/* printer body with the slot */}
+      <div className="relative z-10 mx-auto h-14 w-full rounded-2xl bg-gradient-to-b from-white to-[#d9d3e6] shadow-[0_10px_24px_#0008]">
+        <div className="absolute inset-x-5 bottom-3 h-2.5 rounded-full bg-[#2a1840] shadow-[inset_0_2px_4px_#000]" />
+        <span className="absolute left-4 top-3 h-2 w-2 rounded-full bg-[#7dff9b] shadow-[0_0_8px_#7dff9b]" style={{ animation: animate ? "booth-blink 0.5s steps(2) infinite" : undefined }} />
+        <style>{`@keyframes booth-blink { 50% { opacity: .2 } }`}</style>
+      </div>
+      {/* the print, coming out under the slot */}
+      <div className="-mt-4 overflow-hidden px-7 pt-1">
+        <motion.div
+          style={STAMP}
+          className="drop-shadow-xl"
+          initial={animate ? { y: "-100%" } : false}
+          // feeds out in little pushes, like a real photo printer
+          animate={{ y: animate ? ["-100%", "-78%", "-76%", "-52%", "-50%", "-26%", "-24%", "0%"] : "0%" }}
+          transition={animate ? { duration: 3.4, ease: "linear", times: [0, 0.2, 0.28, 0.48, 0.56, 0.76, 0.84, 1] } : { duration: 0 }}
+          onAnimationComplete={() => animate && onPrinted()}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- local blob URL; a real <img> so long-press → save works */}
+          <img src={url} alt="" className="block w-full" />
+        </motion.div>
+      </div>
+      {animate && (
+        <p className="mt-3 text-center text-lg font-bold text-white/85">
+          {label}
+        </p>
+      )}
+    </div>
+  );
+}
 
-  let blocked: React.ReactNode = null;
+/** Why this phone can't send to the board right now (null = it can). */
+function sendBlocked(t: Dict, status: Status, sent: boolean): React.ReactNode {
+  const T = t.booth;
   if (!status.token) {
-    blocked = (
+    return (
       <>
         <p className="text-center font-bold">{T.needLogin}</p>
         <Link href="/" className="block rounded-xl bg-white py-3 text-center font-bold text-black">
@@ -874,13 +925,31 @@ function SendToBoard({ final, status }: { final: Final; status: Status }) {
         </Link>
       </>
     );
-  } else if (!status.photoOpen) blocked = <p className="text-center font-bold text-white/85">{T.sendClosed}</p>;
-  else if (status.left <= 0 && state !== "sent") blocked = <p className="text-center font-bold text-white/85">{T.sendNone(status.max)}</p>;
+  }
+  if (!status.photoOpen) return <p className="text-center font-bold text-white/85">{T.sendClosed}</p>;
+  if (status.left <= 0 && !sent) return <p className="text-center font-bold text-white/85">{T.sendNone(status.max)}</p>;
+  return null;
+}
+
+/** Its own page: write a short message, then swipe the photo up to send it to the review queue → the board. */
+function SendPage({ final, status, onBack, onSent }: { final: Final; status: Status; onBack: () => void; onSent: () => void }) {
+  const t = useT();
+  const T = t.booth;
+  const [caption, setCaption] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+  const [error, setError] = useState<string | null>(null);
+  const controls = useAnimationControls();
+  const len = captionLength(caption);
 
   async function send() {
-    if (state !== "idle" || len > CAPTION_MAX) return;
+    if (state !== "idle") return;
+    if (len > CAPTION_MAX) {
+      controls.start({ y: 0 });
+      return setError(T.tooLong(CAPTION_MAX));
+    }
     setState("sending");
     setError(null);
+    controls.start({ y: "-120vh", rotate: -8, scale: 0.6, transition: { duration: 0.7, ease: "easeIn" } });
     try {
       const thumb = document.createElement("canvas");
       thumb.width = 420;
@@ -891,9 +960,11 @@ function SendToBoard({ final, status }: { final: Final; status: Status }) {
       await uploadPhoto(status.token!, final.file, thumbBlob, cleanCaption(caption));
       setState("sent");
       status.reloadQuota();
+      onSent();
     } catch (e) {
       const code = e instanceof Error ? e.message : "";
       setState("idle");
+      controls.start({ y: 0, rotate: 0, scale: 1, transition: { type: "spring", stiffness: 160, damping: 16 } });
       if (code === "photo_limit") {
         status.reloadQuota();
         setError(T.sendNone(status.max));
@@ -905,34 +976,82 @@ function SendToBoard({ final, status }: { final: Final; status: Status }) {
   }
 
   return (
-    <section className="flex flex-col gap-2 rounded-2xl bg-black/35 p-4">
-      <h2 className="text-center text-lg font-black text-[#f5c542]">{T.send}</h2>
+    <Shell back={false}>
+      <p className="text-center text-2xl font-black text-[#f5c542]">{T.send}</p>
+
       {state === "sent" ? (
-        <p className="flex items-center justify-center gap-2 rounded-xl bg-green-500 px-3 py-3 text-center text-lg font-black">
-          <CheckIcon className="shrink-0" /> {T.sent}
-        </p>
-      ) : blocked ? (
-        blocked
+        <motion.div className="flex flex-1 flex-col items-center justify-center gap-6 text-center" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
+          <span className="flex h-24 w-24 items-center justify-center rounded-full bg-green-500 text-white shadow-[0_0_40px_#22c55e88]">
+            <CheckIcon size={56} />
+          </span>
+          <p className="text-2xl font-black">{T.sent}</p>
+          <BigButton onClick={onBack}>{t.common.back}</BigButton>
+        </motion.div>
       ) : (
         <>
+          <div className="relative flex flex-col items-center">
+            {state === "idle" && (
+              <motion.div
+                className="pointer-events-none mb-2 flex flex-col items-center text-[#f5c542]"
+                animate={{ y: [0, -8, 0] }}
+                transition={{ duration: 1.2, repeat: Infinity }}
+              >
+                <SwipeUpIcon />
+                <span className="text-sm font-black">{T.swipe}</span>
+              </motion.div>
+            )}
+            <motion.div
+              drag={state === "idle" ? "y" : false}
+              dragConstraints={{ top: 0, bottom: 0 }}
+              dragElastic={{ top: 0.9, bottom: 0.1 }}
+              animate={controls}
+              onDragEnd={(_, info) => {
+                if (info.offset.y < -110 || info.velocity.y < -600) send();
+              }}
+              className="w-[62%] max-w-[15rem] cursor-grab touch-none active:cursor-grabbing"
+              style={STAMP}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- local blob URL */}
+              <img src={final.url} alt="" draggable={false} className="pointer-events-none block w-full" />
+            </motion.div>
+          </div>
+
           <p className="text-center text-sm font-bold text-white/85">{T.sendLeft(status.left, status.max)}</p>
-          <label className="text-sm font-bold text-white/85">{T.captionLabel}</label>
+          <label className="-mb-3 text-sm font-bold text-white/85">{T.captionLabel}</label>
           <textarea
             value={caption}
             onChange={(e) => setCaption(e.target.value.split("\n").slice(0, 2).join("\n"))}
             placeholder={T.captionPlaceholder}
             rows={2}
+            disabled={state !== "idle"}
             className="w-full resize-none rounded-xl bg-white px-3 py-2 text-lg text-black outline-none"
           />
-          <p className={`-mt-1 text-right text-xs ${len > CAPTION_MAX ? "font-bold text-red-300" : "text-white/60"}`}>
+          <p className={`-mt-4 text-right text-xs ${len > CAPTION_MAX ? "font-bold text-red-300" : "text-white/60"}`}>
             {len} / {CAPTION_MAX}
           </p>
           <ErrorText text={error} />
-          <BigButton onClick={send} disabled={state === "sending" || len > CAPTION_MAX} className="bg-[#f5c542]!">
-            {state === "sending" ? T.sending : T.sendGo}
-          </BigButton>
+          {state === "sending" ? (
+            <p className="text-center text-lg font-bold">{T.sending}</p>
+          ) : (
+            <>
+              <BigButton onClick={send} disabled={len > CAPTION_MAX} className="bg-[#f5c542]!">
+                {T.sendGo}
+              </BigButton>
+              <BigButton variant="ghost" onClick={onBack}>
+                {t.common.back}
+              </BigButton>
+            </>
+          )}
         </>
       )}
-    </section>
+    </Shell>
+  );
+}
+
+function SwipeUpIcon() {
+  return (
+    <svg width={36} height={36} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M12 20V5M6.5 10.5 12 5l5.5 5.5" />
+    </svg>
   );
 }

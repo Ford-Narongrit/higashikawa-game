@@ -1,5 +1,8 @@
 "use client";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { saveImage } from "@/lib/saveImage";
+import { SaveIcon } from "../icons";
+import { ticketFile } from "./ticketImage";
 import { teamName } from "@/lib/i18n/player";
 import { useT } from "@/lib/i18n/useLang";
 import type { Team } from "@/lib/types";
@@ -45,20 +48,21 @@ export function DarkScreen({ children }: { children: ReactNode }) {
 
 export { Portal } from "./Portal";
 
-/** Theme-park pass for the player's team. */
-export function Ticket({ team, name, room }: { team: Team; name: string; room: string }) {
+/** Theme-park pass for the player's team (team null = before the reveal), with the PIN for coming back. */
+export function Ticket({ team, name, room, pin }: { team: Team | null; name: string; room: string; pin: string | null }) {
   const t = useT();
-  const red = team.key === "heart" || team.key === "diamond";
+  const red = team?.key === "heart" || team?.key === "diamond";
+  const color = team?.color ?? "#6b45b0";
   return (
     <div className="relative mx-auto w-full max-w-[19rem] drop-shadow-[0_20px_30px_#0009]">
       <div className="overflow-hidden rounded-[1.4rem] bg-[#fff8ea] text-[#2a1840]">
         {/* band */}
-        <div className="relative px-5 pb-4 pt-5 text-center text-white" style={{ background: `linear-gradient(160deg, ${team.color}, #2a1840 140%)` }}>
+        <div className="relative px-5 pb-4 pt-5 text-center text-white" style={{ background: `linear-gradient(160deg, ${color}, #2a1840 140%)` }}>
           <p className="text-[0.65rem] font-black tracking-[0.35em] opacity-90">HIGASHIKAWA WONDERLAND</p>
           <p className="mt-1 text-xs font-bold tracking-[0.3em] opacity-80">✦ ADMIT ONE ✦</p>
-          <div className="mx-auto mt-3 flex aspect-[5/7] w-32 items-center justify-center rounded-xl border-4 border-[#f5c542] bg-[#fff8ea] shadow-inner">
-            <span className="text-[5.5rem] leading-none" style={{ color: red ? "#d7263d" : "#1e1b2e" }}>
-              {team.symbol}
+          <div className="mx-auto mt-3 flex aspect-[5/7] w-28 items-center justify-center rounded-xl border-4 border-[#f5c542] bg-[#fff8ea] shadow-inner">
+            <span className="text-[5rem] leading-none" style={{ color: team ? (red ? "#d7263d" : "#1e1b2e") : "#6b45b0" }}>
+              {team?.symbol ?? "?"}
             </span>
           </div>
         </div>
@@ -69,13 +73,21 @@ export function Ticket({ team, name, room }: { team: Team; name: string; room: s
           <div className="mx-5 border-t-2 border-dashed border-[#2a184033]" />
         </div>
         <div className="flex flex-col items-center gap-1 px-5 pb-5 pt-4">
-          <p className="text-3xl font-black" style={{ color: team.color }}>
-            {teamName(t, team)}
+          <p className={`${team ? "text-3xl" : "text-xl"} font-black`} style={{ color }}>
+            {team ? teamName(t, team) : t.ticket.secret}
           </p>
           <p className="text-lg font-bold">
             {name}
             <span className="ml-2 rounded bg-[#2a1840] px-1.5 text-sm text-white">{room}</span>
           </p>
+          <div className="mt-1 w-full rounded-xl bg-[#2a1840] px-3 py-2 text-center">
+            <p className="text-[0.65rem] font-black tracking-[0.4em] text-[#f5c542]">PIN</p>
+            {pin ? (
+              <p className="font-mono text-4xl font-black tracking-[0.35em] text-white">{pin}</p>
+            ) : (
+              <p className="py-1 text-sm font-bold text-white/80">{t.ticket.noPin}</p>
+            )}
+          </div>
           <div className="mt-2 flex w-full items-end justify-between text-[0.65rem] font-bold opacity-70">
             <span>2026.12.25</span>
             <span className="h-4 w-20" style={{ background: "repeating-linear-gradient(90deg, #2a1840 0 2px, #0000 2px 4px, #2a1840 4px 7px, #0000 7px 9px)" }} />
@@ -84,5 +96,37 @@ export function Ticket({ team, name, room }: { team: Team; name: string; room: s
         </div>
       </div>
     </div>
+  );
+}
+
+/** "Save ticket" — the PNG version of the pass, saved to the photo library. */
+export function SaveTicketButton({ team, name, room, pin, className = "" }: { team: Team | null; name: string; room: string; pin: string | null; className?: string }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    setBusy(true);
+    try {
+      const file = await ticketFile({
+        team,
+        teamLabel: team ? teamName(t, team) : "",
+        name,
+        room,
+        pin,
+        secretLabel: t.ticket.secret,
+        noPinLabel: t.ticket.noPin,
+      });
+      if (file) await saveImage(file);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <button
+      onClick={save}
+      disabled={busy}
+      className={`flex min-h-16 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-[#ffe27a] to-[#e9a91c] px-5 py-2.5 text-xl font-black text-[#2a1840] shadow-[0_6px_24px_#f5c54255] transition active:scale-[0.98] disabled:opacity-60 ${className}`}
+    >
+      <SaveIcon size={26} /> {t.ticket.save}
+    </button>
   );
 }

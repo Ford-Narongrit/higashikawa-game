@@ -20,6 +20,25 @@ export function saveToken(token: string) {
 export function clearToken() {
   try {
     localStorage.removeItem(KEY);
+    localStorage.removeItem(PIN_KEY);
+  } catch {}
+}
+
+// The PIN is stored hashed on the server, so the ticket can only show it if this phone remembers it
+// (saved when joining or coming back with もどる). Same place as the token, which already grants more.
+const PIN_KEY = "hg_pin";
+
+export function loadPin(): string | null {
+  try {
+    return localStorage.getItem(PIN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function savePin(pin: string) {
+  try {
+    localStorage.setItem(PIN_KEY, pin);
   } catch {}
 }
 

@@ -6,6 +6,7 @@ import { teamName } from "@/lib/i18n/player";
 import { useT } from "@/lib/i18n/useLang";
 import type { MeResponse, Team } from "@/lib/types";
 import { BoxForm } from "../BoxForm";
+import { SaveTicketButton, Ticket } from "./Gate";
 import { CameraIcon, FrameIcon, GiftIcon, LockIcon } from "../icons";
 import { STICKERS } from "@/components/booth/stickers";
 
@@ -14,7 +15,8 @@ import { STICKERS } from "@/components/booth/stickers";
 
 type Page = "team" | "box" | "locked";
 
-export function HomeBook({ me, team, token, initialBoxCode }: { me: MeResponse; team: Team; token: string; initialBoxCode?: string }) {
+export function HomeBook({ me, team, token, pin, initialBoxCode }: { me: MeResponse; team: Team; token: string; pin: string | null; initialBoxCode?: string }) {
+  const [showTicket, setShowTicket] = useState(false);
   const t = useT();
   const tn = teamName(t, team);
   const [page, setPage] = useState<Page | null>(initialBoxCode ? "box" : null);
@@ -46,7 +48,17 @@ export function HomeBook({ me, team, token, initialBoxCode }: { me: MeResponse; 
           </div>
         </header>
 
-        <Book page={page} onOpen={() => setPage("team")} onClose={() => setPage(null)} team={team} teamLabel={tn} coverHint={t.home.coverHint} closeLabel={t.common.close}>
+        <Book
+          page={page}
+          onOpen={() => setPage("team")}
+          onClose={() => setPage(null)}
+          team={team}
+          teamLabel={tn}
+          coverHint={t.home.coverHint}
+          closeLabel={t.common.close}
+          ticketLabel={t.ticket.view}
+          onTicket={() => setShowTicket(true)}
+        >
           {page === "team" && (
             <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
               <p className="text-base font-black">{t.home.yourTeam}</p>
@@ -95,6 +107,33 @@ export function HomeBook({ me, team, token, initialBoxCode }: { me: MeResponse; 
           />
         </nav>
       </main>
+      <AnimatePresence>
+        {showTicket && (
+          <motion.div
+            className="fixed inset-0 z-[950] flex flex-col items-center justify-center gap-4 overflow-y-auto bg-[#0a0612e6] p-5"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowTicket(false)}
+          >
+            <motion.div
+              className="w-full max-w-[19rem]"
+              initial={{ y: 80, rotate: 6, scale: 0.7 }}
+              animate={{ y: 0, rotate: 0, scale: 1 }}
+              transition={{ type: "spring", stiffness: 140, damping: 15 }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <Ticket team={team} name={me.player.name} room={me.player.room} pin={pin} />
+            </motion.div>
+            <div className="flex w-full max-w-[19rem] flex-col gap-2" onClick={(e) => e.stopPropagation()}>
+              <SaveTicketButton team={team} name={me.player.name} room={me.player.room} pin={pin} />
+              <button onClick={() => setShowTicket(false)} className="py-2 text-lg font-bold text-white/80 underline underline-offset-4">
+                ✕ {t.common.close}
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -108,6 +147,8 @@ function Book({
   teamLabel,
   coverHint,
   closeLabel,
+  ticketLabel,
+  onTicket,
   children,
 }: {
   page: Page | null;
@@ -117,11 +158,30 @@ function Book({
   teamLabel: string;
   coverHint: string;
   closeLabel: string;
+  ticketLabel: string;
+  onTicket: () => void;
   children: ReactNode;
 }) {
   const open = page !== null;
   return (
-    <div className="relative mx-auto aspect-[3/4] w-full max-w-[20rem] [perspective:1800px]">
+    <div className="relative mx-auto mt-10 aspect-[3/4] w-full max-w-[20rem] [perspective:1800px]">
+      {/* the entry ticket tucked into the book: pokes out of the top once it's open; tap to see it whole */}
+      <motion.button
+        type="button"
+        onClick={onTicket}
+        aria-label={ticketLabel}
+        className="absolute right-6 top-0 flex w-24 flex-col items-center overflow-hidden rounded-t-lg bg-[#fff8ea] shadow-lg"
+        style={{ rotate: 6, pointerEvents: open ? "auto" : "none" }}
+        initial={false}
+        animate={{ y: open ? -54 : 0, opacity: open ? 1 : 0 }}
+        transition={{ delay: open ? 0.55 : 0, type: "spring", stiffness: 160, damping: 14 }}
+      >
+        <span className="flex h-12 w-full flex-col items-center justify-center text-white" style={{ background: `linear-gradient(160deg, ${team.color}, #2a1840 140%)` }}>
+          <span className="text-[0.5rem] font-black tracking-[0.25em]">ADMIT ONE</span>
+          <span className="text-2xl leading-none">{team.symbol}</span>
+        </span>
+        <span className="h-14 w-full border-t-2 border-dashed border-[#2a184033] pt-1 text-[0.65rem] font-black text-[#2a1840]">{ticketLabel}</span>
+      </motion.button>
       {/* pages (stacked paper edges on the right) */}
       <div className="absolute inset-0 translate-x-1.5 translate-y-1.5 rounded-r-2xl rounded-l-md bg-[#d9cdb4]" />
       <div className="absolute inset-0 translate-x-[3px] translate-y-[3px] rounded-r-2xl rounded-l-md bg-[#ebe1cb]" />

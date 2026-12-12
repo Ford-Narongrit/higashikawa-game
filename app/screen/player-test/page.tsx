@@ -29,12 +29,12 @@ export default function PlayerTest() {
 function Preview({ q, onHome }: { q: { view: string; team: number }; onHome: () => void }) {
   const team = teamById(q.team)!;
   if (q.view === "wait") return <Waiting boxLater={false} />;
-  if (q.view === "ticket") return <EnterAndTicket team={team} name="Ford" room="C" onEnter={onHome} />;
+  if (q.view === "ticket") return <EnterAndTicket team={team} name="Ford" room="C" pin="4721" onEnter={onHome} />;
   const me = {
     player: { id: "test", name: "Ford", room: "C", team_id: team.id },
     state: { box_open: true, photo_open: true, booth_open: false },
     playerCount: 57,
     scores: [{ team_id: team.id, score: 245 }],
   } as unknown as MeResponse;
-  return <HomeBook me={me} team={team} token="preview" />;
+  return <HomeBook me={me} team={team} token="preview" pin="4721" />;
 }
