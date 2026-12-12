@@ -238,7 +238,7 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
 
   // view === "home"
   const team = teamById(me!.player.team_id);
-  if (!team) return <Waiting boxLater={!!initialBoxCode} ticket={{ name: me!.player.name, room: me!.player.room, pin }} />;
+  if (!team) return <Waiting boxLater={!!initialBoxCode} />;
   if (ticketSeen === null) return null;
   if (!ticketSeen) {
     return (
@@ -307,7 +307,7 @@ function GateButton({
 }
 
 /** Before the teams are revealed: the dimension door. */
-export function Waiting({ boxLater, ticket }: { boxLater: boolean; ticket?: { name: string; room: string; pin: string | null } }) {
+export function Waiting({ boxLater }: { boxLater: boolean }) {
   const t = useT();
   return (
     <DarkScreen>
@@ -317,13 +317,6 @@ export function Waiting({ boxLater, ticket }: { boxLater: boolean; ticket?: { na
         <LoadingDots />
         {boxLater && <p className="rounded-xl bg-white/10 px-4 py-3">{t.wait.boxLater}</p>}
       </div>
-      {/* the PIN lives on the ticket: save it now, in case this phone or browser is lost before the reveal */}
-      {ticket && (
-        <div className="flex flex-col gap-2 text-center">
-          <p className="text-sm font-bold text-[#d9c2ff]">{t.ticket.saveHint}</p>
-          <SaveTicketButton team={null} name={ticket.name} room={ticket.room} pin={ticket.pin} />
-        </div>
-      )}
     </DarkScreen>
   );
 }
@@ -387,6 +380,7 @@ export function EnterAndTicket({ team, name, room, pin, onEnter }: { team: Team;
             <p className="text-lg font-bold">
               {t.ticket.yourTeam}： {team.symbol} {teamName(t, team)}
             </p>
+            <p className="-mb-2 text-sm font-bold text-[#f5c542]">{t.ticket.saveHint}</p>
             <SaveTicketButton team={team} name={name} room={room} pin={pin} />
             <GateButton variant="dim" onClick={onEnter}>
               {t.ticket.enter}
