@@ -6,11 +6,26 @@ import { motion } from "framer-motion";
 
 const EYE = "M-40 0 Q0 -34 40 0 Q0 34 -40 0 Z";
 
-/** y of the grin's quadratic curve (P0 = (30,110), P2 = (270,110), control y = c) at x. */
-const curve = (c: number, x: number) => {
-  const t = (x - 30) / 240;
-  return 110 + 2 * (c - 110) * t * (1 - t);
+// ยิ้มแบบภาพวาดเส้นของ Tenniel: ปากรูปตัว U มุมปากชี้ขึ้น จมูกสามเหลี่ยมเล็กตรงกลาง หนวด ฟันเป็นเส้นแนวตั้ง
+type Pt = [number, number];
+type Cubic = [Pt, Pt, Pt, Pt];
+const at = ([a, b, c, d]: Cubic, t: number): Pt => {
+  const u = 1 - t;
+  const f = (i: 0 | 1) => u * u * u * a[i] + 3 * u * u * t * b[i] + 3 * u * t * t * c[i] + t * t * t * d[i];
+  return [f(0), f(1)];
 };
+/** y of a curve at x (the curves only move left → right, so sampling is enough). */
+function yAtX(curves: Cubic[], x: number): number {
+  let best: Pt = curves[0][0];
+  for (const c of curves) {
+    for (let i = 0; i <= 60; i++) {
+      const p = at(c, i / 60);
+      if (Math.abs(p[0] - x) < Math.abs(best[0] - x)) best = p;
+    }
+  }
+  return best[1];
+}
+const path = (c: Cubic) => `C${c[1].join(" ")} ${c[2].join(" ")} ${c[3].join(" ")}`;
 
 function Eye({ cx, delay }: { cx: number; delay: number }) {
   return (
@@ -39,13 +54,20 @@ function Eye({ cx, delay }: { cx: number; delay: number }) {
 }
 
 export function Cheshire({ pin, className = "" }: { pin?: string; className?: string }) {
-  // PIN: a deeper grin with 4 big teeth; otherwise a thin crescent with many small teeth
-  const upper = pin ? 138 : 150;
-  const lower = pin ? 300 : 215;
-  const teeth = pin ? 4 : 10;
-  const [x0, x1] = pin ? [60, 240] : [44, 256];
-  const edges = Array.from({ length: teeth + 1 }, (_, i) => x0 + ((x1 - x0) * i) / teeth);
-  const height = pin ? 250 : 190;
+  const deep = pin ? 70 : 0; // the PIN grin opens wider so 4 digits fit on the teeth
+  const L: Pt = [46, 112];
+  const R: Pt = [254, 112];
+  // upper lip (left → nose → right) and the bottom of the U (left → right)
+  const upL: Cubic = [L, [70, 150], [118, 150], [150, 148]];
+  const upR: Cubic = [[150, 148], [182, 150], [230, 150], R];
+  const low: Cubic = [L, [42, 196 + deep], [258, 196 + deep], R];
+  const up = (x: number) => yAtX([upL, upR], x);
+  const down = (x: number) => yAtX([low], x);
+  // teeth edges (x); the PIN version has 4 wide middle teeth for the digits
+  const edges = pin ? [64, 80, 94, 122, 150, 178, 206, 220, 236] : Array.from({ length: 11 }, (_, i) => 62 + i * 17.6);
+  const height = pin ? 245 : 190;
+  const ink = "#2a1840";
+  const light = "#efe3ff";
 
   return (
     <svg viewBox={`0 0 300 ${height}`} className={className} role="img" aria-label="Cheshire cat">
@@ -62,53 +84,62 @@ export function Cheshire({ pin, className = "" }: { pin?: string; className?: st
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
-        <filter id="cheshire-soft" x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="6" />
+        {/* a little wobble so the lines look drawn with a pen */}
+        <filter id="cheshire-pen" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="7" />
+          <feDisplacementMap in="SourceGraphic" scale="2.6" />
         </filter>
       </defs>
-
-      {/* the faint head and stripes of a cat that is almost not there */}
-      <g opacity={0.16} filter="url(#cheshire-soft)">
-        <path d="M40 90 L30 -5 L105 40 Q150 25 195 40 L270 -5 L260 90 Q262 200 150 215 Q38 200 40 90 Z" fill="#c86bd8" />
-        <path d="M70 150 Q150 180 230 150 M60 120 Q150 150 240 120" stroke="#ff9ed8" strokeWidth={14} fill="none" />
-      </g>
 
       <Eye cx={95} delay={0} />
       <Eye cx={205} delay={0.08} />
 
-      {/* grin */}
       <motion.g
         animate={{ scale: [1, 1.03, 1] }}
         transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-        style={{ transformOrigin: "150px 140px" }}
+        style={{ transformOrigin: "150px 160px" }}
       >
-        <path
-          d={`M22 ${pin ? 104 : 106} Q150 ${lower + 8} 278 ${pin ? 104 : 106}`}
-          fill="none"
-          stroke="#ff6fb5"
-          strokeWidth={6}
-          strokeLinecap="round"
-          opacity={0.5}
-          filter="url(#cheshire-glow)"
-        />
-        <path d={`M30 110 Q150 ${upper} 270 110 Q150 ${lower} 30 110 Z`} fill="#fffdf5" stroke="#ff6fb5" strokeWidth={4} strokeLinejoin="round" />
-        {edges.slice(1, -1).map((x) => (
-          <line key={x} x1={x} x2={x} y1={curve(upper, x) + 1} y2={curve(lower, x) - 1} stroke="#d9c9d6" strokeWidth={pin ? 3 : 2.5} />
-        ))}
+        <g filter="url(#cheshire-pen)">
+          {/* whiskers */}
+          <g stroke={light} strokeWidth={1.6} strokeLinecap="round" fill="none" opacity={0.85}>
+            <path d="M4 104 Q60 108 118 128 M8 118 Q62 120 114 136 M16 134 Q60 132 104 142" />
+            <path d="M296 104 Q240 108 182 128 M292 118 Q238 120 186 136 M284 134 Q240 132 196 142" />
+          </g>
+          {/* mouth */}
+          <path
+            d={`M${L.join(" ")} ${path(upL)} ${path(upR)} C${low[2].join(" ")} ${low[1].join(" ")} ${L.join(" ")} Z`}
+            fill="#fffdf5"
+            stroke={ink}
+            strokeWidth={4}
+            strokeLinejoin="round"
+            filter="url(#cheshire-glow)"
+          />
+          {edges.map((x) => {
+            // slightly fanned towards the bottom, like the drawing
+            const x2 = 150 + (x - 150) * 0.9;
+            return <line key={x} x1={x} y1={up(x) + 2} x2={x2} y2={down(x2) - 2} stroke={ink} strokeWidth={pin ? 2.6 : 2.2} strokeLinecap="round" />;
+          })}
+          {/* curled corners of the grin */}
+          <path d="M46 114 Q40 98 42 84 L46 80 L50 86 Q50 100 53 112 Z" fill={light} stroke={ink} strokeWidth={1.6} />
+          <path d="M254 114 Q260 98 258 84 L254 80 L250 86 Q250 100 247 112 Z" fill={light} stroke={ink} strokeWidth={1.6} />
+          {/* nose */}
+          <path d="M136 136 Q150 130 164 136 Q158 146 150 152 Q142 146 136 136 Z" fill="#ff8fc8" stroke={ink} strokeWidth={2.4} strokeLinejoin="round" />
+        </g>
         {pin &&
           [...pin].map((d, i) => {
-            const cx = (edges[i] + edges[i + 1]) / 2;
-            const cy = (curve(upper, cx) + curve(lower, cx)) / 2;
+            const x = (edges[i + 2] + edges[i + 3]) / 2;
+            const yTop = up(x);
+            const yBottom = down(150 + (x - 150) * 0.9);
             return (
               <text
                 key={i}
-                x={cx}
-                y={cy}
+                x={x}
+                y={(yTop + yBottom) / 2 + 2}
                 textAnchor="middle"
                 dominantBaseline="central"
-                fontSize={46}
+                fontSize={38}
                 fontWeight={900}
-                fill="#2a1840"
+                fill={ink}
                 fontFamily='ui-monospace, "SF Mono", Menlo, monospace'
               >
                 {d}
