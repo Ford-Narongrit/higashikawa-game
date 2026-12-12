@@ -4,16 +4,19 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { CAPTION_FONT, Collage, LinenBoard } from "@/components/memory/Collage";
 import { BigButton, Screen } from "@/components/player/ui";
-import { copy } from "@/lib/copy";
+import { LangSwitcher } from "@/components/player/LangSwitcher";
+import { SaveIcon } from "@/components/player/icons";
+import { useT } from "@/lib/i18n/useLang";
 import { layoutBoards, PHONE_GRID, sortPhotos, type MemoryPhoto } from "@/lib/memory";
 import { loadToken } from "@/lib/token";
 import { useMemoryPhotos } from "@/lib/useMemoryPhotos";
 
-const T = copy.memory;
 const PHONE_ASPECT = 3 / 4;
 
 /** /board: the memory board on a phone (participants only). Newest board first; tap a photo to view and save it. */
 export function MemoryApp() {
+  const t = useT();
+  const T = t.memory;
   const [token, setToken] = useState<string | null | undefined>(undefined);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount
   useEffect(() => setToken(loadToken()), []);
@@ -23,12 +26,13 @@ export function MemoryApp() {
       className="min-h-dvh text-white"
       style={{ background: "radial-gradient(120% 60% at 50% 0%, #3b2a6b 0%, #231a47 50%, #120d26 100%)" }}
     >
+      <LangSwitcher />
       <Screen>
-        <header className="flex items-center justify-between">
+        <header className="flex items-center justify-between pt-10">
           <Link href="/" className="text-lg font-bold text-white/80 underline underline-offset-4">
-            {T.back}
+            {t.common.back}
           </Link>
-          <h1 className="text-xl font-black text-[#f5c542]">📌 {T.title}</h1>
+          <h1 className="text-xl font-black text-[#f5c542]">{T.title}</h1>
           <span className="w-12" />
         </header>
         {token === null && (
@@ -46,6 +50,8 @@ export function MemoryApp() {
 }
 
 function Boards({ token }: { token: string }) {
+  const t = useT();
+  const T = t.memory;
   const auth = useMemo(() => ({ Authorization: `Bearer ${token}` }), [token]);
   const { photos } = useMemoryPhotos("/api/memories", auth);
   const [open, setOpen] = useState<MemoryPhoto | null>(null);
@@ -55,7 +61,7 @@ function Boards({ token }: { token: string }) {
     [photos],
   );
 
-  if (!photos) return <p className="py-12 text-center text-white/70">{T.loading}</p>;
+  if (!photos) return <p className="py-12 text-center text-white/70">{t.common.loading}</p>;
   if (!boards.length) return <p className="py-12 text-center text-lg text-white/80">{T.empty}</p>;
 
   return (
@@ -78,6 +84,8 @@ function Boards({ token }: { token: string }) {
 
 /** Full-size photo with a save button (share sheet → 写真に保存; otherwise a download / long-press). */
 function Lightbox({ photo, token, onClose }: { photo: MemoryPhoto; token: string; onClose: () => void }) {
+  const t = useT();
+  const T = t.memory;
   const [full, setFull] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
 
@@ -142,11 +150,13 @@ function Lightbox({ photo, token, onClose }: { photo: MemoryPhoto; token: string
       </motion.div>
       <div className="flex w-full max-w-sm flex-col gap-2" onClick={(e) => e.stopPropagation()}>
         <BigButton onClick={save} disabled={!full}>
-          {full ? T.save : T.saving}
+          <span className="flex items-center justify-center gap-2">
+            <SaveIcon size={24} /> {full ? T.save : t.common.loading}
+          </span>
         </BigButton>
         <p className="text-center text-sm text-white/70">{T.saveHint}</p>
         <BigButton variant="ghost" onClick={onClose}>
-          {T.close}
+          ✕ {t.common.close}
         </BigButton>
       </div>
     </motion.div>

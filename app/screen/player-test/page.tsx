@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { EnterAndTicket, Waiting } from "@/components/player/PlayerApp";
+import { LangSwitcher } from "@/components/player/LangSwitcher";
 import { HomeBook } from "@/components/player/wonder/HomeBook";
 import { teamById } from "@/lib/teams";
 import type { MeResponse } from "@/lib/types";
@@ -17,9 +18,18 @@ export default function PlayerTest() {
     setQ({ view: p.get("view") ?? "home", team: Number(p.get("team") ?? 3) });
   }, []);
   if (!q) return null;
+  return (
+    <>
+      <LangSwitcher />
+      <Preview q={q} onHome={() => setQ({ ...q, view: "home" })} />
+    </>
+  );
+}
+
+function Preview({ q, onHome }: { q: { view: string; team: number }; onHome: () => void }) {
   const team = teamById(q.team)!;
   if (q.view === "wait") return <Waiting count={57} boxLater={false} />;
-  if (q.view === "ticket") return <EnterAndTicket team={team} name="Ford" room="C" onEnter={() => setQ({ ...q, view: "home" })} />;
+  if (q.view === "ticket") return <EnterAndTicket team={team} name="Ford" room="C" onEnter={onHome} />;
   const me = {
     player: { id: "test", name: "Ford", room: "C", team_id: team.id },
     state: { box_open: true, photo_open: true, booth_open: false },

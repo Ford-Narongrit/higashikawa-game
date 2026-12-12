@@ -2,17 +2,21 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { copy } from "@/lib/copy";
+import { teamName } from "@/lib/i18n/player";
+import { useT } from "@/lib/i18n/useLang";
 import type { MeResponse, Team } from "@/lib/types";
 import { BoxForm } from "../BoxForm";
+import { CameraIcon, FrameIcon, GiftIcon, LockIcon } from "../icons";
+import { STICKERS } from "@/components/booth/stickers";
 
 // หน้าหลักหลังเข้างาน: หนังสือ/สมุดตรงกลาง + ไอคอน 4 อย่าง (ทีม · フォトブース · おもいで · プレゼント)
 // ทีม/プレゼント เปิดหนังสือเป็นหน้านั้น · フォトブース/おもいで พาไปอีกหน้า
 
-const W = copy.wonder;
 type Page = "team" | "box" | "locked";
 
 export function HomeBook({ me, team, token, initialBoxCode }: { me: MeResponse; team: Team; token: string; initialBoxCode?: string }) {
+  const t = useT();
+  const tn = teamName(t, team);
   const [page, setPage] = useState<Page | null>(initialBoxCode ? "box" : null);
   const score = me.scores.find((s) => s.team_id === team.id)?.score ?? 0;
   const boothOpen = me.state.photo_open || me.state.booth_open;
@@ -28,63 +32,63 @@ export function HomeBook({ me, team, token, initialBoxCode }: { me: MeResponse; 
         <header className="flex items-center gap-3 pt-3">
           <button
             onClick={() => setPage("team")}
-            aria-label={W.menu.team.en}
+            aria-label={t.home.yourTeam}
             className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-[3px] border-[#f5c542] bg-[#fff8ea] text-4xl shadow-lg active:scale-95"
             style={{ color: red ? "#d7263d" : "#1e1b2e" }}
           >
             {team.symbol}
           </button>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xl font-black drop-shadow">{copy.revealed.hello(me.player.name)}</p>
+          <div className="min-w-0 flex-1 pr-28">
+            <p className="truncate text-xl font-black drop-shadow">{t.home.hello(me.player.name)}</p>
             <p className="text-sm font-bold text-white/80">
-              {team.name_ja} · {me.player.room}
+              {tn} · {me.player.room}
             </p>
           </div>
         </header>
 
-        <Book page={page} onOpen={() => setPage("team")} onClose={() => setPage(null)} team={team}>
+        <Book page={page} onOpen={() => setPage("team")} onClose={() => setPage(null)} team={team} teamLabel={tn} coverHint={t.home.coverHint} closeLabel={t.common.close}>
           {page === "team" && (
             <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
-              <Label ja={W.yourTeam} en={W.yourTeamEn} />
+              <p className="text-base font-black">{t.home.yourTeam}</p>
               <span className="text-[6.5rem] leading-none" style={{ color: red ? "#d7263d" : "#1e1b2e" }}>
                 {team.symbol}
               </span>
               <p className="text-3xl font-black" style={{ color: team.color }}>
-                {team.name_ja}
+                {tn}
               </p>
               <div className="mt-3 w-full rounded-2xl border-2 border-[#2a184022] bg-white/60 px-4 py-3">
-                <Label ja={W.score} en={W.scoreEn} />
+                <p className="text-base font-black">{t.home.score}</p>
                 <motion.p key={score} initial={{ scale: 1.5 }} animate={{ scale: 1 }} className="text-5xl font-black tabular-nums">
                   {score}
                 </motion.p>
               </div>
-              <p className="mt-1 text-xs font-bold opacity-60">{W.scoreNote}</p>
+              <p className="mt-1 text-xs font-bold opacity-60">{t.home.scoreNote}</p>
             </div>
           )}
           {page === "box" && (
             <div className="flex h-full flex-col justify-center gap-3">
               <div className="text-center">
-                <p className="text-5xl">🎁</p>
-                <p className="mt-1 text-2xl font-black">{W.boxTitle}</p>
-                <p className="text-xs font-bold opacity-60">{W.boxEn}</p>
+                {/* eslint-disable-next-line @next/next/no-img-element -- inline SVG sticker */}
+                <img src={STICKERS.gift.url} alt="" className="mx-auto h-16 w-16" />
+                <p className="mt-1 text-2xl font-black">{t.home.boxTitle}</p>
               </div>
               <BoxForm token={token} open={me.state.box_open} team={team} initialCode={initialBoxCode} />
             </div>
           )}
           {page === "locked" && (
             <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
-              <p className="text-6xl">🔒</p>
-              <Label ja={W.locked} en={W.lockedEn} big />
+              <LockIcon size={64} className="opacity-70" />
+              <p className="text-2xl font-black">{t.home.locked}</p>
             </div>
           )}
         </Book>
 
         <nav className="mt-auto grid grid-cols-3 gap-3">
-          <MenuButton icon="📸" label={W.menu.booth} href={boothOpen ? "/booth" : undefined} onLocked={() => setPage("locked")} />
-          <MenuButton icon="🖼️" label={W.menu.memory} href="/board" />
+          <MenuButton icon={<CameraIcon size={34} />} label={t.home.menu.booth} href={boothOpen ? "/booth" : undefined} onLocked={() => setPage("locked")} />
+          <MenuButton icon={<FrameIcon size={34} />} label={t.home.menu.memory} href="/board" />
           <MenuButton
-            icon="🎁"
-            label={W.menu.box}
+            icon={<GiftIcon size={34} />}
+            label={t.home.menu.box}
             onClick={() => setPage("box")}
             dim={!me.state.box_open}
             active={page === "box"}
@@ -95,27 +99,24 @@ export function HomeBook({ me, team, token, initialBoxCode }: { me: MeResponse; 
   );
 }
 
-function Label({ ja, en, big = false }: { ja: string; en: string; big?: boolean }) {
-  return (
-    <p className="leading-tight">
-      <span className={`block font-black ${big ? "text-2xl" : "text-base"}`}>{ja}</span>
-      <span className="block text-xs font-bold opacity-55">{en}</span>
-    </p>
-  );
-}
-
 /** A closed storybook; the cover swings open to show the current page. */
 function Book({
   page,
   onOpen,
   onClose,
   team,
+  teamLabel,
+  coverHint,
+  closeLabel,
   children,
 }: {
   page: Page | null;
   onOpen: () => void;
   onClose: () => void;
   team: Team;
+  teamLabel: string;
+  coverHint: string;
+  closeLabel: string;
   children: ReactNode;
 }) {
   const open = page !== null;
@@ -148,7 +149,7 @@ function Book({
         </AnimatePresence>
         {open && (
           <button onClick={onClose} className="absolute right-3 top-3 rounded-full bg-[#2a1840] px-3 py-1 text-sm font-bold text-white">
-            ✕ {copy.wonder.close}
+            ✕ {closeLabel}
           </button>
         )}
       </div>
@@ -172,14 +173,13 @@ function Book({
         <span className="flex h-28 w-28 items-center justify-center rounded-full border-4 border-[#f5c542] bg-black/20 text-7xl text-white">
           {team.symbol}
         </span>
-        <span className="text-2xl font-black text-white">{team.name_ja}</span>
+        <span className="text-2xl font-black text-white">{teamLabel}</span>
         <motion.span
           className="mt-4 rounded-full bg-white/90 px-4 py-1.5 text-center text-sm font-black leading-tight text-[#2a1840]"
           animate={{ y: [0, -5, 0] }}
           transition={{ duration: 1.6, repeat: Infinity }}
         >
-          👆 {copy.wonder.coverHint}
-          <span className="block text-[0.65rem] opacity-60">{copy.wonder.coverHintEn}</span>
+          {coverHint}
         </motion.span>
       </motion.button>
     </div>
@@ -195,8 +195,8 @@ function MenuButton({
   dim = false,
   active = false,
 }: {
-  icon: string;
-  label: { ja: string; en: string };
+  icon: ReactNode;
+  label: string;
   href?: string;
   onClick?: () => void;
   onLocked?: () => void;
@@ -207,17 +207,18 @@ function MenuButton({
   const inner = (
     <>
       <span
-        className={`relative flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full border-[3px] text-4xl shadow-xl transition ${
-          active ? "border-[#f5c542] bg-[#fff8ea]" : "border-white/80 bg-white/15 backdrop-blur"
-        } ${locked || dim ? "opacity-50 grayscale" : ""}`}
+        className={`relative flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full border-[3px] shadow-xl transition ${
+          active ? "border-[#f5c542] bg-[#fff8ea] text-[#2a1840]" : "border-white/80 bg-white/15 text-white backdrop-blur"
+        } ${locked || dim ? "opacity-50" : ""}`}
       >
         {icon}
-        {(locked || dim) && <span className="absolute -right-1 -top-1 text-lg">🔒</span>}
+        {(locked || dim) && (
+          <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#2a1840] text-white">
+            <LockIcon size={14} />
+          </span>
+        )}
       </span>
-      <span className="text-center text-sm font-black leading-tight drop-shadow">
-        {label.ja}
-        <span className="block text-[0.65rem] font-bold opacity-75">{label.en}</span>
-      </span>
+      <span className="text-center text-sm font-black leading-tight drop-shadow">{label}</span>
     </>
   );
   const cls = "flex flex-col items-center gap-1.5 active:scale-95";

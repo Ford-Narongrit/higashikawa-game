@@ -1,23 +1,25 @@
 "use client";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { copy } from "@/lib/copy";
 import { teamById } from "@/lib/teams";
 import { clearToken, loadToken, postJson, saveToken } from "@/lib/token";
 import { ROOMS, type MeResponse, type Room, type Team } from "@/lib/types";
 import { useLiveRefresh } from "@/lib/useLiveRefresh";
 import { Furi } from "@/components/Furi";
+import { teamName } from "@/lib/i18n/player";
+import { useT } from "@/lib/i18n/useLang";
 import { ErrorText } from "./ui";
 import { Cheshire } from "./wonder/Cheshire";
-import { DarkScreen, Duo, Portal, Ticket } from "./wonder/Gate";
+import { LangSwitcher } from "./LangSwitcher";
+import { DarkScreen, Portal, Ticket } from "./wonder/Gate";
 import { HomeBook } from "./wonder/HomeBook";
 
-const W = copy.wonder;
 const ticketKey = (playerId: string) => `hg_ticket_${playerId}`;
 
 type View = "boot" | "join" | "conflict" | "rejoin" | "pin" | "home";
 
 export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) {
+  const t = useT();
   const [view, setView] = useState<View>("boot");
   const [token, setToken] = useState<string | null>(null);
   const [me, setMe] = useState<MeResponse | null>(null);
@@ -72,8 +74,8 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
   }
 
   function validate(): boolean {
-    if (!name.trim()) return setError(copy.errors.nameRequired), false;
-    if (!room) return setError(copy.errors.roomRequired), false;
+    if (!name.trim()) return setError(t.join.nameRequired), false;
+    if (!room) return setError(t.join.roomRequired), false;
     return true;
   }
 
@@ -88,13 +90,13 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
       setShownPin(data.pin);
       return setView("pin");
     }
-    setError(status === 0 ? copy.errors.network : copy.errors.unknown);
+    setError(status === 0 ? t.common.network : t.common.unknown);
   }
 
   async function rejoin(e: FormEvent) {
     e.preventDefault();
     if (!validate()) return;
-    if (!/^\d{4}$/.test(pinInput)) return setError(copy.errors.pinFormat);
+    if (!/^\d{4}$/.test(pinInput)) return setError(t.rejoin.pinFormat);
     setBusy(true);
     const { status, data } = await postJson<{ token?: string }>("/api/rejoin", { name, room, pin: pinInput });
     setBusy(false);
@@ -104,9 +106,9 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
       return setView("home");
     }
     setError(
-      { 0: copy.errors.network, 404: copy.errors.notFound, 401: copy.errors.pinWrong, 429: copy.errors.locked }[
+      { 0: t.common.network, 404: t.rejoin.notFound, 401: t.rejoin.pinWrong, 429: t.rejoin.locked }[
         status
-      ] ?? copy.errors.unknown,
+      ] ?? t.common.unknown,
     );
   }
 
@@ -115,6 +117,15 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
     setView(next);
   }
 
+  const screen = renderView();
+  return (
+    <>
+      <LangSwitcher />
+      {screen}
+    </>
+  );
+
+  function renderView() {
   if (view === "boot" || (view === "home" && !me)) {
     return (
       <DarkScreen>
@@ -128,10 +139,8 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
   if (view === "join") {
     return (
       <DarkScreen>
-        <Cheshire className="mx-auto -mb-2 w-60" />
-        <h1 className="text-center text-2xl font-black text-[#f5c542]">
-          <Duo ja={W.joinTitle} en={W.joinEn} />
-        </h1>
+        <Cheshire className="mx-auto mt-6 w-60" />
+        <h1 className="text-center text-2xl font-black text-[#f5c542]">{t.join.title}</h1>
         <form
           className="flex flex-col gap-4"
           onSubmit={(e) => {
@@ -139,30 +148,29 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
             join(false);
           }}
         >
-          <GateField icon="✍️" ja={copy.join.nameLabel} en={W.nameEn}>
+          <GateField label={t.join.name}>
             <input
               className={gateInput}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder={copy.join.namePlaceholder}
+              placeholder={t.join.namePlaceholder}
               maxLength={40}
               autoComplete="off"
             />
           </GateField>
-          <GateField icon="🏫" ja={copy.join.roomLabel} en={W.roomEn}>
+          <GateField label={t.join.room}>
             <GateRooms value={room} onChange={setRoom} />
           </GateField>
           <ErrorText text={error} />
           <GateButton type="submit" disabled={busy}>
-            <Duo ja={copy.join.submit} en={W.submitEn} />
+            {t.join.submit}
           </GateButton>
         </form>
         <button
           onClick={() => go("rejoin")}
-          className="mt-auto rounded-2xl border-2 border-[#d9c2ff55] bg-white/5 px-4 py-3 text-center font-bold text-[#efe6ff] active:bg-white/10"
+          className="mt-auto rounded-2xl border-2 border-[#d9c2ff55] bg-white/5 px-4 py-3.5 text-center text-lg font-bold text-[#efe6ff] active:bg-white/10"
         >
-          <span className="text-lg">↩︎ {W.rejoinHint} 「{copy.join.rejoinButton}」</span>
-          <span className="block text-xs opacity-70">{W.rejoinEn}</span>
+          {t.join.rejoin}
         </button>
       </DarkScreen>
     );
@@ -171,20 +179,17 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
   if (view === "conflict") {
     return (
       <DarkScreen>
-        <Cheshire className="mx-auto w-44" />
+        <Cheshire className="mx-auto mt-6 w-44" />
         <div className="flex flex-1 flex-col justify-center gap-5 text-center">
-          <h1 className="text-2xl font-bold">
-            <Duo ja={copy.conflict.title} en={W.conflictEn} />
-          </h1>
+          <h1 className="text-2xl font-bold">{t.conflict.title}</h1>
           <p className="text-3xl font-black text-[#f5c542]">
             {name}（{room}）
           </p>
+          <p className="text-xl">{t.conflict.question}</p>
           <ErrorText text={error} />
-          <GateButton onClick={() => go("rejoin")}>
-            <Duo ja={copy.conflict.itsMe} en={W.itsMeEn} />
-          </GateButton>
+          <GateButton onClick={() => go("rejoin")}>{t.conflict.itsMe}</GateButton>
           <GateButton variant="dim" disabled={busy} onClick={() => join(true)}>
-            <Duo ja={copy.conflict.notMe} en={W.notMeEn} />
+            {t.conflict.notMe}
           </GateButton>
         </div>
       </DarkScreen>
@@ -194,18 +199,16 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
   if (view === "rejoin") {
     return (
       <DarkScreen>
-        <Cheshire className="mx-auto -mb-2 w-44" />
-        <h1 className="text-center text-3xl font-black text-[#f5c542]">
-          <Duo ja={copy.rejoin.title} en={W.rejoinTitleEn} />
-        </h1>
+        <Cheshire className="mx-auto mt-6 w-44" />
+        <h1 className="text-center text-3xl font-black text-[#f5c542]">{t.rejoin.title}</h1>
         <form className="flex flex-col gap-4" onSubmit={rejoin}>
-          <GateField icon="✍️" ja={copy.join.nameLabel} en={W.nameEn}>
+          <GateField label={t.join.name}>
             <input className={gateInput} value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoComplete="off" />
           </GateField>
-          <GateField icon="🏫" ja={copy.join.roomLabel} en={W.roomEn}>
+          <GateField label={t.join.room}>
             <GateRooms value={room} onChange={setRoom} />
           </GateField>
-          <GateField icon="🔑" ja={copy.rejoin.pinLabel} en={W.pinEn}>
+          <GateField label={t.rejoin.pin}>
             <input
               className={`${gateInput} text-center font-mono text-4xl tracking-[0.5em]`}
               value={pinInput}
@@ -217,11 +220,11 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
           </GateField>
           <ErrorText text={error} />
           <GateButton type="submit" disabled={busy}>
-            <Duo ja={copy.rejoin.submit} en={W.rejoinSubmitEn} />
+            {t.rejoin.submit}
           </GateButton>
         </form>
-        <button onClick={() => go("join")} className="text-center font-bold text-[#d9c2ff] underline underline-offset-4">
-          {copy.rejoin.back} <span className="text-xs opacity-70">({W.backEn})</span>
+        <button onClick={() => go("join")} className="text-center text-lg font-bold text-[#d9c2ff] underline underline-offset-4">
+          {t.rejoin.back}
         </button>
       </DarkScreen>
     );
@@ -231,22 +234,15 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
     return (
       <DarkScreen>
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          <p className="text-2xl font-black text-[#f5c542]">
-            <Duo ja={W.pinTitle} en={W.pinTitleEn} />
-          </p>
+          <p className="text-2xl font-black text-[#f5c542]">{t.pin.title}</p>
           <Cheshire pin={shownPin} className="w-full max-w-[22rem]" />
           <p className="text-xl font-bold">
             {name}（{room}）
           </p>
-          <p className="rounded-2xl bg-[#f5c542] px-4 py-3 text-xl font-black text-[#2a1840]">
-            📸 {copy.pin.screenshot}
-            <span className="block text-sm font-bold opacity-75">{W.pinShotEn}</span>
-          </p>
-          <p className="text-base text-[#d9c2ff]">{copy.pin.why}</p>
+          <p className="rounded-2xl bg-[#f5c542] px-4 py-3 text-xl font-black text-[#2a1840]">{t.pin.screenshot}</p>
+          <p className="text-base text-[#d9c2ff]">{t.pin.why}</p>
         </div>
-        <GateButton onClick={() => go("home")}>
-          <Duo ja={copy.pin.ok} en={W.pinOkEn} />
-        </GateButton>
+        <GateButton onClick={() => go("home")}>{t.pin.ok}</GateButton>
       </DarkScreen>
     );
   }
@@ -269,6 +265,7 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
     );
   }
   return <HomeBook me={me!} team={team} token={token!} initialBoxCode={initialBoxCode} />;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -277,15 +274,11 @@ export function PlayerApp({ initialBoxCode }: { initialBoxCode?: string } = {}) 
 const gateInput =
   "min-h-14 w-full rounded-2xl border-2 border-[#d9c2ff55] bg-[#120a1f] px-4 text-2xl text-white outline-none placeholder:text-white/30 focus:border-[#f5c542]";
 
-function GateField({ icon, ja, en, children }: { icon: string; ja: string; en: string; children: React.ReactNode }) {
+function GateField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="flex items-baseline gap-2 font-bold">
-        <span className="text-lg">{icon}</span>
-        <span className="text-lg [&_rt]:text-[0.5em]">
-          <Furi text={ja} />
-        </span>
-        <span className="text-xs text-[#d9c2ff] opacity-80">{en}</span>
+      <span className="text-lg font-bold [&_rt]:text-[0.5em]">
+        <Furi text={label} />
       </span>
       {children}
     </label>
@@ -325,19 +318,17 @@ function GateButton({
 
 /** Before the teams are revealed: the dimension door, with how many people are already here. */
 export function Waiting({ count, boxLater }: { count: number; boxLater: boolean }) {
+  const t = useT();
   return (
     <DarkScreen>
       <div className="flex flex-1 flex-col items-center justify-center gap-8 text-center">
-        <p className="text-2xl font-black text-[#f5c542]">
-          <Duo ja={W.waitTitle} en={W.waitEn} />
-        </p>
+        <p className="text-2xl font-black text-[#f5c542]">{t.wait.title}</p>
         <Portal className="w-[62%] max-w-[16rem]" />
         <div>
-          <p className="text-3xl font-black">{W.waitCount(count)}</p>
-          <p className="text-sm text-[#d9c2ff]">{W.waitCountEn(count)}</p>
+          <p className="text-3xl font-black">{t.wait.count(count)}</p>
           <LoadingDots />
         </div>
-        {boxLater && <p className="rounded-xl bg-white/10 px-4 py-3">🎁 {copy.box.afterReveal}</p>}
+        {boxLater && <p className="rounded-xl bg-white/10 px-4 py-3">{t.wait.boxLater}</p>}
       </div>
     </DarkScreen>
   );
@@ -360,6 +351,7 @@ function LoadingDots() {
 
 /** The door opens: fly into the portal, then the team pass (shown once per player on this phone). */
 export function EnterAndTicket({ team, name, room, onEnter }: { team: Team; name: string; room: string; onEnter: () => void }) {
+  const t = useT();
   const [stage, setStage] = useState<"portal" | "ticket">("portal");
   return (
     <DarkScreen>
@@ -389,7 +381,7 @@ export function EnterAndTicket({ team, name, room, onEnter }: { team: Team; name
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
           >
-            <p className="text-3xl font-black text-[#f5c542]">{W.ticketHello}</p>
+            <p className="text-3xl font-black text-[#f5c542]">{t.ticket.hello}</p>
             <motion.div
               className="w-full"
               initial={{ rotateY: 90, y: 40, scale: 0.8 }}
@@ -399,11 +391,9 @@ export function EnterAndTicket({ team, name, room, onEnter }: { team: Team; name
               <Ticket team={team} name={name} room={room} />
             </motion.div>
             <p className="text-lg font-bold">
-              <Duo ja={`${W.ticketTeam}： ${team.symbol} ${team.name_ja}`} en={W.ticketTeamEn} />
+              {t.ticket.yourTeam}： {team.symbol} {teamName(t, team)}
             </p>
-            <GateButton onClick={onEnter}>
-              <Duo ja={W.enter} en={W.enterEn} />
-            </GateButton>
+            <GateButton onClick={onEnter}>{t.ticket.enter}</GateButton>
           </motion.div>
         )}
       </AnimatePresence>

@@ -6,7 +6,9 @@ import { Furi } from "@/components/Furi";
 import { SentPhotos } from "@/components/player/SentPhotos";
 import { BigButton, ErrorText, Screen } from "@/components/player/ui";
 import { CAPTION_MAX, captionLength, cleanCaption } from "@/lib/caption";
-import { copy } from "@/lib/copy";
+import { useT } from "@/lib/i18n/useLang";
+import { LangSwitcher } from "@/components/player/LangSwitcher";
+import { CameraIcon, CheckIcon, PaletteIcon, PencilIcon, RestartIcon, SaveIcon, SparkleIcon, StarIcon, StoreIcon, SwitchCameraIcon, TextIcon } from "@/components/player/icons";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { teamById } from "@/lib/teams";
 import { loadToken } from "@/lib/token";
@@ -37,7 +39,6 @@ type Phase = "layout" | "camera" | "edit" | "result";
 type Facing = "user" | "environment";
 type Final = { file: File; url: string; canvas: HTMLCanvasElement };
 
-const T = copy.booth;
 const COUNT_FROM = 3;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const isLine = () => typeof navigator !== "undefined" && /\bLine\//i.test(navigator.userAgent);
@@ -48,6 +49,8 @@ const isLine = () => typeof navigator !== "undefined" && /\bLine\//i.test(naviga
  * and/or send it to the memory board (max_photos_per_player, reviewed, scores like any photo).
  */
 export function BoothApp({ preview = false }: { preview?: boolean } = {}) {
+  const t = useT();
+  const T = t.booth;
   const status = useBoothStatus();
   const [phase, setPhase] = useState<Phase>("layout");
   const [layout, setLayout] = useState<LayoutKey>("four");
@@ -126,21 +129,25 @@ export function BoothApp({ preview = false }: { preview?: boolean } = {}) {
 }
 
 function Shell({ children, back = true }: { children: React.ReactNode; back?: boolean }) {
+  const t = useT();
+  const T = t.booth;
+  const C = t.common;
   return (
     <div
       className="min-h-dvh text-white"
       style={{ background: "radial-gradient(120% 70% at 50% 0%, #3b2a6b 0%, #231a47 50%, #120d26 100%)" }}
     >
+      <LangSwitcher />
       <Screen>
-        <header className="flex items-center justify-between">
+        <header className="flex items-center justify-between pt-10">
           {back ? (
             <Link href="/" className="text-lg font-bold text-white/80 underline underline-offset-4">
-              {T.back}
+              {C.back}
             </Link>
           ) : (
             <span className="w-12" />
           )}
-          <h1 className="text-2xl font-black text-[#f5c542]">📸 {T.title}</h1>
+          <h1 className="text-2xl font-black text-[#f5c542]">{T.title}</h1>
           <span className="w-12" />
         </header>
         {children}
@@ -216,6 +223,8 @@ function useBoothStatus(): Status {
 // 1. Frame
 // ---------------------------------------------------------------------------
 function LayoutPicker({ onPick, sent }: { onPick: (l: LayoutKey) => void; sent: React.ReactNode }) {
+  const t = useT();
+  const T = t.booth;
   return (
     <Shell>
       <p className="text-center text-xl font-bold">{T.layoutTitle}</p>
@@ -253,6 +262,8 @@ function LayoutIcon({ layout }: { layout: LayoutKey }) {
 // 2. Camera
 // ---------------------------------------------------------------------------
 function LineHint({ team }: { team: Team | null }) {
+  const t = useT();
+  const T = t.booth;
   const [line, setLine] = useState(false);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- the user agent is only readable after mount
   useEffect(() => setLine(isLine()), []);
@@ -280,6 +291,9 @@ function Camera({
   onBack: () => void;
   onDone: (cells: HTMLCanvasElement[]) => void;
 }) {
+  const t = useT();
+  const T = t.booth;
+  const C = t.common;
   const total = LAYOUTS[layout].shots;
   const aspect = cellAspect(layout);
   const video = useRef<HTMLVideoElement>(null);
@@ -355,9 +369,11 @@ function Camera({
         <div className="flex flex-col gap-4">
           <ErrorText text={T.noCamera} />
           <LineHint team={team} />
-          <BigButton onClick={() => setAppMode(true)}>📷 {T.takeInstead}</BigButton>
+          <BigButton onClick={() => setAppMode(true)} className="flex items-center justify-center gap-2">
+            <CameraIcon /> {T.takeInstead}
+          </BigButton>
           <BigButton variant="ghost" onClick={onBack}>
-            {T.back}
+            {C.back}
           </BigButton>
         </div>
       ) : (
@@ -408,7 +424,7 @@ function Camera({
                 className="absolute right-3 top-3 h-12 w-12 rounded-full bg-black/60 text-2xl"
                 aria-label="switch camera"
               >
-                {T.switchCam}
+                <SwitchCameraIcon size={26} className="mx-auto" />
               </button>
             )}
           </div>
@@ -429,7 +445,7 @@ function Camera({
               </BigButton>
               <LineHint team={team} />
               <BigButton variant="ghost" onClick={onBack}>
-                {T.back}
+                {C.back}
               </BigButton>
             </>
           )}
@@ -454,6 +470,9 @@ function CameraApp({
   onDone: (cells: HTMLCanvasElement[]) => void;
   onBack: () => void;
 }) {
+  const t = useT();
+  const T = t.booth;
+  const C = t.common;
   const total = LAYOUTS[layout].shots;
   const aspect = cellAspect(layout);
   const [cells, setCells] = useState<(HTMLCanvasElement | null)[]>(Array(total).fill(null));
@@ -494,7 +513,10 @@ function CameraApp({
               // eslint-disable-next-line @next/next/no-img-element -- local data URL
               <img src={previews[i]!} alt="" className="absolute inset-0 h-full w-full object-cover" />
             ) : (
-              <span>📷 {T.takeSlot(i + 1)}</span>
+              <span className="flex flex-col items-center gap-1">
+                <CameraIcon />
+                {T.takeSlot(i + 1)}
+              </span>
             )}
             <input type="file" accept="image/*" capture="user" className="hidden" onChange={(e) => take(i, e)} />
           </label>
@@ -502,11 +524,11 @@ function CameraApp({
       </div>
       <ErrorText text={error} />
       <BigButton disabled={!cells.every(Boolean)} onClick={() => onDone(cells as HTMLCanvasElement[])}>
-        {T.make}
+        {T.next}
       </BigButton>
       <LineHint team={team} />
       <BigButton variant="ghost" onClick={onBack}>
-        {T.back}
+        {C.back}
       </BigButton>
     </Shell>
   );
@@ -516,6 +538,12 @@ function CameraApp({
 // 3. Decorate
 // ---------------------------------------------------------------------------
 type Tab = "theme" | "effect" | "sticker" | "text";
+const TAB_ICON: Record<Tab, React.ReactNode> = {
+  theme: <PaletteIcon size={20} />,
+  effect: <SparkleIcon size={20} />,
+  sticker: <StarIcon size={20} />,
+  text: <TextIcon size={20} />,
+};
 let nextDecoId = 1;
 
 function Editor({
@@ -543,6 +571,8 @@ function Editor({
   onRetake: () => void;
   onDone: (f: Final) => void;
 }) {
+  const t = useT();
+  const T = t.booth;
   const [tab, setTab] = useState<Tab>("sticker");
   const [selected, setSelected] = useState<number | null>(null);
   const [base, setBase] = useState<string | null>(null);
@@ -640,8 +670,8 @@ function Editor({
             onClick={() => setTab(t)}
             className={`flex min-h-12 flex-col items-center justify-center rounded-xl text-xs font-bold leading-tight ${tab === t ? "bg-white text-black" : "text-white/85"}`}
           >
-            <span className="text-lg leading-none">{T.tabs[t].split(" ")[0]}</span>
-            {T.tabs[t].split(" ").slice(1).join(" ")}
+            {TAB_ICON[t]}
+            {T.tabs[t]}
           </button>
         ))}
       </div>
@@ -718,7 +748,9 @@ function Editor({
         {busy ? T.making : T.done}
       </BigButton>
       <BigButton variant="ghost" onClick={onRetake}>
-        {T.retake}
+        <span className="flex items-center justify-center gap-2">
+          <RestartIcon size={20} /> {T.retake}
+        </span>
       </BigButton>
     </Shell>
   );
@@ -756,6 +788,8 @@ function Result({
   onEdit: () => void;
   onRestart: () => void;
 }) {
+  const t = useT();
+  const T = t.booth;
   async function save() {
     // iOS / Android: the share sheet has "Save Image" (画像を保存) → goes straight to the photo library
     if (navigator.canShare?.({ files: [final.file] })) {
@@ -783,21 +817,29 @@ function Result({
       <SendToBoard key={final.url} final={final} status={status} />
 
       <BigButton onClick={save} className="min-h-16 text-2xl">
-        {T.save}
+        <span className="flex items-center justify-center gap-2">
+          <SaveIcon size={26} /> {T.save}
+        </span>
       </BigButton>
       <p className="-mt-3 text-center text-sm text-white/75">{T.saveHint}</p>
 
       <div className="grid grid-cols-2 gap-2">
         <BigButton variant="secondary" onClick={onEdit} className="text-base">
-          {T.edit}
+          <span className="flex items-center justify-center gap-2">
+            <PencilIcon size={20} /> {T.edit}
+          </span>
         </BigButton>
         <BigButton variant="secondary" onClick={onRestart} className="text-base">
-          {T.retake}
+          <span className="flex items-center justify-center gap-2">
+            <RestartIcon size={20} /> {T.retake}
+          </span>
         </BigButton>
       </div>
 
       <section className="rounded-2xl bg-white p-4 text-black">
-        <h2 className="mb-2 text-center text-lg font-black">🏪 {T.printTitle}</h2>
+        <h2 className="mb-2 flex items-center justify-center gap-2 text-lg font-black">
+          <StoreIcon /> {T.printTitle}
+        </h2>
         <ol className="flex flex-col gap-2">
           {[...T.printSteps, ...(layout === "eight" ? [T.printCut] : [])].map((s, i) => (
             <li key={i} className="flex gap-3 text-base font-bold">
@@ -815,6 +857,8 @@ function Result({
 
 /** Sends this picture (with an optional caption) to the review queue → the memory board. */
 function SendToBoard({ final, status }: { final: Final; status: Status }) {
+  const t = useT();
+  const T = t.booth;
   const [caption, setCaption] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -826,7 +870,7 @@ function SendToBoard({ final, status }: { final: Final; status: Status }) {
       <>
         <p className="text-center font-bold">{T.needLogin}</p>
         <Link href="/" className="block rounded-xl bg-white py-3 text-center font-bold text-black">
-          {copy.memory.goJoin}
+          {t.memory.goJoin}
         </Link>
       </>
     );
@@ -856,7 +900,7 @@ function SendToBoard({ final, status }: { final: Final; status: Status }) {
       } else if (code === "closed") setError(T.sendClosed);
       else if (code === "too_long") setError(T.tooLong(CAPTION_MAX));
       else if (code === "no_team" || code === "unauthorized") setError(T.needLogin);
-      else setError(copy.photo.failed);
+      else setError(t.photo.failed);
     }
   }
 
@@ -864,7 +908,9 @@ function SendToBoard({ final, status }: { final: Final; status: Status }) {
     <section className="flex flex-col gap-2 rounded-2xl bg-black/35 p-4">
       <h2 className="text-center text-lg font-black text-[#f5c542]">{T.send}</h2>
       {state === "sent" ? (
-        <p className="rounded-xl bg-green-500 py-3 text-center text-lg font-black">✅ {T.sent}</p>
+        <p className="flex items-center justify-center gap-2 rounded-xl bg-green-500 px-3 py-3 text-center text-lg font-black">
+          <CheckIcon className="shrink-0" /> {T.sent}
+        </p>
       ) : blocked ? (
         blocked
       ) : (
@@ -879,7 +925,7 @@ function SendToBoard({ final, status }: { final: Final; status: Status }) {
             className="w-full resize-none rounded-xl bg-white px-3 py-2 text-lg text-black outline-none"
           />
           <p className={`-mt-1 text-right text-xs ${len > CAPTION_MAX ? "font-bold text-red-300" : "text-white/60"}`}>
-            {T.captionCount(len, CAPTION_MAX)}
+            {len} / {CAPTION_MAX}
           </p>
           <ErrorText text={error} />
           <BigButton onClick={send} disabled={state === "sending" || len > CAPTION_MAX} className="bg-[#f5c542]!">

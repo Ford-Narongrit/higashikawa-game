@@ -1,6 +1,8 @@
 "use client";
 import type { CSSProperties, ReactNode } from "react";
 import { motion } from "framer-motion";
+import { teamName } from "@/lib/i18n/player";
+import { useT } from "@/lib/i18n/useLang";
 import type { Team } from "@/lib/types";
 
 // ก่อนเข้างาน: โทนม่วงมืดหม่น + ประตูมิติสีสันสลับไปมา → ตั๋วเข้างาน (pass สวนสนุก) ของทีม
@@ -39,16 +41,6 @@ export function DarkScreen({ children }: { children: ReactNode }) {
         {children}
       </main>
     </div>
-  );
-}
-
-/** Japanese line with a small English helper underneath (for people still learning Japanese). */
-export function Duo({ ja, en, className = "", enClass = "" }: { ja: ReactNode; en: string; className?: string; enClass?: string }) {
-  return (
-    <span className={`flex flex-col items-center leading-tight ${className}`}>
-      <span>{ja}</span>
-      <span className={`text-[0.62em] font-semibold opacity-70 ${enClass}`}>{en}</span>
-    </span>
   );
 }
 
@@ -105,6 +97,7 @@ export function Portal({ className = "", style }: { className?: string; style?: 
 
 /** Theme-park pass for the player's team. */
 export function Ticket({ team, name, room }: { team: Team; name: string; room: string }) {
+  const t = useT();
   const red = team.key === "heart" || team.key === "diamond";
   return (
     <div className="relative mx-auto w-full max-w-[19rem] drop-shadow-[0_20px_30px_#0009]">
@@ -127,7 +120,7 @@ export function Ticket({ team, name, room }: { team: Team; name: string; room: s
         </div>
         <div className="flex flex-col items-center gap-1 px-5 pb-5 pt-4">
           <p className="text-3xl font-black" style={{ color: team.color }}>
-            {team.name_ja}
+            {teamName(t, team)}
           </p>
           <p className="text-lg font-bold">
             {name}

@@ -1,17 +1,11 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { copy } from "@/lib/copy";
+import { STICKERS } from "@/components/booth/stickers";
+import { teamName } from "@/lib/i18n/player";
+import { useT } from "@/lib/i18n/useLang";
 import type { Team } from "@/lib/types";
 import { BigButton, ErrorText, inputClass } from "./ui";
-
-const ERRORS: Record<number, string> = {
-  0: copy.errors.network,
-  403: copy.box.closed,
-  404: copy.box.invalid,
-  409: copy.box.noTeam,
-  410: copy.box.used,
-};
 
 /** Code input + open button (the box page of the home book). */
 export function BoxForm({
@@ -25,6 +19,8 @@ export function BoxForm({
   team: Team;
   initialCode?: string;
 }) {
+  const t = useT();
+  const ERRORS: Record<number, string> = { 0: t.common.network, 403: t.box.closed, 404: t.box.invalid, 409: t.box.noTeam, 410: t.box.used };
   const [code, setCode] = useState(initialCode ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +28,7 @@ export function BoxForm({
 
   async function redeem(e: FormEvent) {
     e.preventDefault();
-    if (code.length !== 6) return setError(copy.box.sixChars);
+    if (code.length !== 6) return setError(t.box.sixChars);
     setBusy(true);
     setError(null);
     let status = 0;
@@ -54,7 +50,7 @@ export function BoxForm({
       if (location.pathname.startsWith("/box/")) history.replaceState(null, "", "/");
       return;
     }
-    setError(ERRORS[status] ?? copy.errors.unknown);
+    setError(ERRORS[status] ?? t.common.unknown);
   }
 
   return (
@@ -82,12 +78,12 @@ export function BoxForm({
           />
           <ErrorText text={error} />
           <BigButton type="submit" disabled={busy || code.length !== 6} className="bg-[#2a1840]! text-white!">
-            {copy.box.open}
+            {t.box.open}
           </BigButton>
-          <p className="text-center text-sm opacity-75">{copy.box.scanHint}</p>
+          <p className="text-center text-sm opacity-75">{t.box.scanHint}</p>
         </form>
       ) : (
-        <p className="py-6 text-center text-lg font-bold opacity-80">{copy.box.notYet}</p>
+        <p className="py-6 text-center text-lg font-bold opacity-80">{t.box.notYet}</p>
       )}
 
       <AnimatePresence>
@@ -98,6 +94,7 @@ export function BoxForm({
 }
 
 function BoxReveal({ points, team, onClose }: { points: number; team: Team; onClose: () => void }) {
+  const t = useT();
   const negative = points < 0;
   return (
     <motion.div
@@ -115,7 +112,8 @@ function BoxReveal({ points, team, onClose }: { points: number; team: Team; onCl
         }}
         transition={{ duration: 1.6, times: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.85, 1] }}
       >
-        🎁
+        {/* eslint-disable-next-line @next/next/no-img-element -- inline SVG sticker */}
+        <img src={STICKERS.gift.url} alt="" className="h-40 w-40" />
       </motion.div>
       <motion.div
         className="absolute flex flex-col items-center gap-2"
@@ -130,7 +128,7 @@ function BoxReveal({ points, team, onClose }: { points: number; team: Team; onCl
           x: { type: "tween", duration: 0.6, delay: 1.8 },
         }}
       >
-        <span className="text-3xl font-black text-white">{negative ? copy.box.unlucky : copy.box.congrats}</span>
+        <span className="text-3xl font-black text-white">{negative ? t.box.unlucky : t.box.congrats}</span>
         <span
           className="rounded-3xl px-8 py-4 text-7xl font-black text-white shadow-2xl"
           style={{ background: negative ? "#111" : team.color }}
@@ -138,9 +136,9 @@ function BoxReveal({ points, team, onClose }: { points: number; team: Team; onCl
           {points >= 0 ? `+${points}` : points}
         </span>
         <span className="text-xl font-bold text-white">
-          {team.symbol} {team.name_ja}
+          {team.symbol} {teamName(t, team)}
         </span>
-        <span className="mt-6 text-white/70">{copy.box.tapToClose}</span>
+        <span className="mt-6 text-white/70">{t.box.tapToClose}</span>
       </motion.div>
     </motion.div>
   );

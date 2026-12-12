@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { copy } from "@/lib/copy";
+import { useT } from "@/lib/i18n/useLang";
 
 type ServerPhoto = { id: string; status: "pending" | "approved" | "rejected"; thumb_url: string | null };
 
@@ -12,6 +12,7 @@ const STATUS_STYLE = {
 
 /** Pictures this player sent to the board, with their review status and how many are left. */
 export function SentPhotos({ token, sendOpen }: { token: string; sendOpen: boolean }) {
+  const t = useT();
   const [photos, setPhotos] = useState<ServerPhoto[]>([]);
   const [max, setMax] = useState(2);
 
@@ -43,10 +44,10 @@ export function SentPhotos({ token, sendOpen }: { token: string; sendOpen: boole
 
   return (
     <section className="rounded-2xl bg-black/30 p-3">
-      {sendOpen && <p className="text-center text-sm font-bold text-white/85">{copy.photo.left(left, max)}</p>}
+      {sendOpen && <p className="text-center text-sm font-bold text-white/85">{t.photo.left(left, max)}</p>}
       {photos.length > 0 && (
         <>
-          <h3 className="mb-2 mt-2 text-center text-xs font-bold text-white/70">{copy.photo.sent}</h3>
+          <h3 className="mb-2 mt-2 text-center text-xs font-bold text-white/70">{t.photo.sent}</h3>
           <div className="grid grid-cols-4 gap-2">
             {photos.map((p) => (
               <figure key={p.id} className="relative aspect-[89/127] overflow-hidden rounded-lg bg-black/40">
@@ -55,7 +56,7 @@ export function SentPhotos({ token, sendOpen }: { token: string; sendOpen: boole
                   <img src={p.thumb_url} alt="" className={`h-full w-full object-cover ${p.status === "rejected" ? "opacity-40" : ""}`} />
                 )}
                 <figcaption className={`absolute inset-x-0 bottom-0 py-0.5 text-center text-[0.65rem] font-bold ${STATUS_STYLE[p.status]}`}>
-                  {copy.photo.status[p.status]}
+                  {t.photo.status[p.status]}
                 </figcaption>
               </figure>
             ))}
